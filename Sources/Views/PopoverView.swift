@@ -10,6 +10,9 @@ struct PopoverView: View {
     @State private var marketStore = MarketStore()
     private let settings = AppSettings.shared
     private let restManager = RestReminderManager.shared
+    private let napManager = LunchNapManager.shared
+    private let yijinjingManager = YiJinJingManager.shared
+    private let musicManager = FocusMusicManager.shared
     @State private var weatherStore = WeatherStore()
 
 
@@ -51,9 +54,28 @@ struct PopoverView: View {
                     .padding(.top, 8)
             }
 
+            if napManager.isActive || napManager.state == .completed {
+                LunchNapLine(manager: napManager, onOpen: { LunchNapWindow.open() })
+                    .padding(.horizontal, 14)
+                    .padding(.top, 8)
+            }
+
+            if yijinjingManager.isActive || yijinjingManager.state == .completed {
+                YiJinJingLine(manager: yijinjingManager, onOpen: { YiJinJingWindow.open() })
+                    .padding(.horizontal, 14)
+                    .padding(.top, 8)
+            }
+
+            MusicLine(manager: musicManager, onOpen: { MusicWindow.open() })
+                .padding(.horizontal, 14)
+                .padding(.top, 8)
+
             ActionBar(
                 onDivination: { DivinationWindow.open() },
                 onRest: { RestWindow.open() },
+                onNap: { LunchNapWindow.open() },
+                onYiJinJing: { YiJinJingWindow.open() },
+                onMusic: { MusicWindow.open() },
                 onExpanded: { ExpandedWindow.open(store: store, calendarService: calendarService) },
                 onRefresh: { store.reload() },
                 onSettings: { SettingsWindow.open(calendarService: calendarService) }

@@ -24,7 +24,8 @@ enum RestWindow {
             settings: AppSettings.shared
         )
         let hosting = NSHostingView(rootView: root)
-        let size = NSSize(width: 448, height: 640)
+        hosting.sizingOptions = []
+        let size = NSSize(width: RestGuideView.defaultWidth, height: RestGuideView.defaultHeight)
         hosting.frame = NSRect(origin: .zero, size: size)
 
         let window = NSWindow(
@@ -34,7 +35,7 @@ enum RestWindow {
             defer: false
         )
         window.title = "gofree · 定时休息"
-        window.minSize = NSSize(width: 420, height: 480)
+        window.minSize = NSSize(width: 720, height: 480)
         window.contentView = hosting
         window.isReleasedWhenClosed = false
         window.level = .floating
@@ -50,6 +51,9 @@ enum RestWindow {
             if ExpandedWindow.isExpandedWindow(candidate) { continue }
             if DivinationWindow.isDivinationWindow(candidate) { continue }
             if RestPopupWindow.isPopupWindow(candidate) { continue }
+            if MusicWindow.isMusicWindow(candidate) { continue }
+            if LunchNapWindow.isLunchNapWindow(candidate) { continue }
+            if YiJinJingWindow.isYiJinJingWindow(candidate) { continue }
             candidate.orderOut(nil)
         }
     }

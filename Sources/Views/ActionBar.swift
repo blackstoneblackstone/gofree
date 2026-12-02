@@ -1,20 +1,30 @@
 import SwiftUI
 
-/// 现代图标功能条：占一卦、歇一下、两月视图、刷新、设置，带分色图标与悬停微弹动效。
+/// 现代图标功能条（2×4 键帽网格）：占一卦、歇一下、午休、易筋经 / 音乐、两月、刷新、设置，带分色图标与悬停微弹动效。
 struct ActionBar: View {
     var onDivination: () -> Void
     var onRest: () -> Void
+    var onNap: () -> Void
+    var onYiJinJing: () -> Void
+    var onMusic: () -> Void
     var onExpanded: () -> Void
     var onRefresh: () -> Void
     var onSettings: () -> Void
 
     var body: some View {
-        HStack(spacing: 6) {
-            ActionBarItem(title: "占一卦", systemName: "sparkles", tint: Theme.accent, action: onDivination)
-            ActionBarItem(title: "歇一下", systemName: "cup.and.saucer.fill", tint: Theme.jieqi, action: onRest)
-            ActionBarItem(title: "两月", systemName: "calendar.day.timeline.left", tint: Theme.work, action: onExpanded)
-            ActionBarItem(title: "刷新", systemName: "arrow.clockwise", tint: Theme.earnings, action: onRefresh)
-            ActionBarItem(title: "设置", systemName: "gearshape.fill", tint: Theme.textSecondary, action: onSettings)
+        VStack(spacing: 5) {
+            HStack(spacing: 5) {
+                ActionBarItem(title: "占一卦", systemName: "sparkles", tint: Theme.accent, action: onDivination)
+                ActionBarItem(title: "歇一下", systemName: "cup.and.saucer.fill", tint: Theme.jieqi, action: onRest)
+                ActionBarItem(title: "午休", systemName: "moon.stars.fill", tint: Theme.work, action: onNap)
+                ActionBarItem(title: "易筋经", systemName: "figure.martial.arts", tint: Theme.jieqi, action: onYiJinJing)
+            }
+            HStack(spacing: 5) {
+                ActionBarItem(title: "音乐", systemName: "headphones", tint: Theme.festival, action: onMusic)
+                ActionBarItem(title: "两月", systemName: "calendar.day.timeline.left", tint: Theme.earnings, action: onExpanded)
+                ActionBarItem(title: "刷新", systemName: "arrow.clockwise", tint: Theme.textSecondary, action: onRefresh)
+                ActionBarItem(title: "设置", systemName: "gearshape.fill", tint: Theme.textSecondary, action: onSettings)
+            }
         }
     }
 }

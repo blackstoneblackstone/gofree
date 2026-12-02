@@ -732,6 +732,31 @@ enum Preview {
         ProcessInfo.processInfo.environment["TC_PREVIEW_REST_ID"]
     }
 
+    /// TC_PREVIEW_MUSIC=1 时渲染「专注音乐」窗口
+    private static var previewsMusic: Bool {
+        ProcessInfo.processInfo.environment["TC_PREVIEW_MUSIC"] == "1"
+    }
+
+    /// TC_PREVIEW_NAP=1 时渲染「午休 NSDR」独立窗口
+    private static var previewsNap: Bool {
+        ProcessInfo.processInfo.environment["TC_PREVIEW_NAP"] == "1"
+    }
+
+    /// TC_PREVIEW_NAP_ACTIVE=1 时预览正在午休播放引导音频的倒计时态
+    private static var previewsNapActive: Bool {
+        ProcessInfo.processInfo.environment["TC_PREVIEW_NAP_ACTIVE"] == "1"
+    }
+
+    /// TC_PREVIEW_YIJINJING=1 时渲染「易筋经十二式」独立窗口
+    private static var previewsYiJinJing: Bool {
+        ProcessInfo.processInfo.environment["TC_PREVIEW_YIJINJING"] == "1"
+    }
+
+    /// TC_PREVIEW_YIJINJING_ACTIVE=1 时预览正在跟练易筋经的状态
+    private static var previewsYiJinJingActive: Bool {
+        ProcessInfo.processInfo.environment["TC_PREVIEW_YIJINJING_ACTIVE"] == "1"
+    }
+
     /// TC_PREVIEW_EXPANDED=1 时渲染「连续两个月」放大视图
     private static var previewsExpanded: Bool {
         ProcessInfo.processInfo.environment["TC_PREVIEW_EXPANDED"] == "1"
@@ -867,6 +892,55 @@ enum Preview {
             )
         }
 
+        if previewsNap {
+            let manager = LunchNapManager.shared
+            if previewsNapActive {
+                manager.previewPopulate(elapsedSeconds: 215)
+            } else {
+                manager.stopNap()
+            }
+            return snapshot(
+                AnyView(
+                    LunchNapView(manager: manager)
+                        .frame(width: LunchNapView.defaultWidth, height: LunchNapView.defaultHeight)
+                        .environment(\.colorScheme, Preview.darkMode ? .dark : .light)
+                ),
+                width: LunchNapView.defaultWidth,
+                outputPath: outputPath
+            )
+        }
+
+        if previewsYiJinJing {
+            let manager = YiJinJingManager.shared
+            if previewsYiJinJingActive {
+                manager.previewPopulate(postureIndex: 2, elapsedSeconds: 18)
+            } else {
+                manager.resetPractice()
+            }
+            return snapshot(
+                AnyView(
+                    YiJinJingView(manager: manager)
+                        .environment(\.colorScheme, Preview.darkMode ? .dark : .light)
+                ),
+                width: YiJinJingView.defaultWidth,
+                outputPath: outputPath
+            )
+        }
+
+        if previewsMusic {
+            let manager = FocusMusicManager.shared
+            manager.previewPopulateSample()
+            return snapshot(
+                AnyView(
+                    MusicPlayerView(manager: manager)
+                        .frame(width: MusicPlayerView.defaultWidth, height: MusicPlayerView.defaultHeight)
+                        .environment(\.colorScheme, Preview.darkMode ? .dark : .light)
+                ),
+                width: MusicPlayerView.defaultWidth,
+                outputPath: outputPath
+            )
+        }
+
         if previewsRest {
             let manager = RestReminderManager.shared
             let chosen = RestActivity.allItems.first(where: { $0.id == previewRestID })
@@ -875,10 +949,10 @@ enum Preview {
             return snapshot(
                 AnyView(
                     RestGuideView(manager: manager, settings: AppSettings.shared)
-                        .frame(width: 448, height: 820)
+                        .frame(width: RestGuideView.defaultWidth, height: RestGuideView.defaultHeight)
                         .environment(\.colorScheme, Preview.darkMode ? .dark : .light)
                 ),
-                width: 448,
+                width: RestGuideView.defaultWidth,
                 outputPath: outputPath
             )
         }
@@ -892,7 +966,7 @@ enum Preview {
                     }
                     .environment(\.colorScheme, Preview.darkMode ? .dark : .light)
                 ),
-                width: 340,
+                width: SettingsView.defaultWidth,
                 outputPath: outputPath
             )
         }

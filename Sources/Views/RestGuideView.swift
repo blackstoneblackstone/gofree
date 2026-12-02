@@ -5,26 +5,43 @@ struct RestGuideView: View {
     @Bindable var settings: AppSettings
     @State private var previewActivity: RestActivity = RestReminderManager.shared.currentActivity
 
+    static let defaultWidth: CGFloat = 780
+    static let defaultHeight: CGFloat = 560
+
     private let intervalOptions = [20, 30, 45, 60, 90]
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
-                statusCard
-
-                previewStageCard
-
-                if let session = manager.activeSession {
-                    activeBreakBanner(session)
+        HStack(alignment: .top, spacing: 14) {
+            // 左栏：定时控制 + 3D 动作演示与步骤
+            ScrollView {
+                VStack(alignment: .leading, spacing: 12) {
+                    statusCard
+                    previewStageCard
                 }
-
-                emergencyCard
-
-                ForEach(RestCategory.allCases) { category in
-                    categorySection(category)
-                }
+                .padding(.vertical, 14)
+                .padding(.leading, 14)
+                .padding(.trailing, 2)
             }
-            .padding(16)
+            .frame(width: 382)
+
+            // 右栏：当前休息横幅 + 下午急救 + 全部休息项目列表（点击即在左侧预览 3D）
+            ScrollView {
+                VStack(alignment: .leading, spacing: 12) {
+                    if let session = manager.activeSession {
+                        activeBreakBanner(session)
+                    }
+
+                    emergencyCard
+
+                    ForEach(RestCategory.allCases) { category in
+                        categorySection(category)
+                    }
+                }
+                .padding(.vertical, 14)
+                .padding(.trailing, 14)
+                .padding(.leading, 2)
+            }
+            .frame(maxWidth: .infinity)
         }
         .background(Theme.divineSurface)
         .onChange(of: manager.currentActivity.id) { _, _ in
@@ -45,12 +62,12 @@ struct RestGuideView: View {
                     .foregroundStyle(Color.primary)
                     .lineLimit(1)
                 Spacer(minLength: 4)
-                Text("可拖拽旋转 · 点下方切换")
+                Text("可拖拽旋转 · 点右侧切换")
                     .font(.system(size: 9.5))
                     .foregroundStyle(Theme.textTertiary)
             }
 
-            Rest3DSceneView(activity: previewActivity, height: 188)
+            Rest3DSceneView(activity: previewActivity, height: 168)
 
             // 选中项目的分步执行清单
             VStack(alignment: .leading, spacing: 6) {

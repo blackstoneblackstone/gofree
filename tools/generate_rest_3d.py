@@ -746,6 +746,93 @@ def build_afternoon_emergency():
         set_bezier_keyframes(ring, "scale", [(1, (s_a, s_a, s_a)), (60, (s_b, s_b, s_b)), (120, (s_a, s_a, s_a))])
 
 
+def build_nsdr_lunch_nap():
+    """9. 午休 NSDR 20 分钟深度休息：人体工学午睡枕 + 丝绸眼罩 + 悬浮弯月 + 528Hz 呼吸波纹环"""
+    accent = (0.58, 0.44, 0.98)
+    add_plinth(accent)
+
+    pillow_mat = make_material("SoftPillow", (0.94, 0.92, 0.98), roughness=0.68, coat=0.08)
+    pillow_trim = make_material("PillowTrim", (0.48, 0.36, 0.88), roughness=0.45)
+    mask_mat = make_material("SilkMask", (0.24, 0.19, 0.46), roughness=0.26, coat=0.45)
+    mask_strap = make_material("MaskStrap", (0.34, 0.28, 0.58), roughness=0.50)
+    moon_mat = make_material("GlowMoon", (0.98, 0.88, 0.54), roughness=0.16, metallic=0.25, coat=0.5, emission=(0.98, 0.82, 0.42), emission_strength=0.95)
+    star_mat = make_material("StarOrb", (0.76, 0.68, 1.0), roughness=0.14, emission=(0.68, 0.56, 1.0), emission_strength=1.15)
+    wave_mat = make_material("NSDRWave", accent, roughness=0.16, alpha=0.72, emission=accent, emission_strength=1.05)
+
+    # 软糯午休护颈枕（柔圆胶囊拼接 + 紫色滚边）
+    pillow = add_sphere("NapPillow", radius=0.66, location=(0, 0.04, 0.30), scale=(1.35, 0.88, 0.44), mat=pillow_mat)
+    add_torus("PillowSeam", major_radius=0.64, minor_radius=0.022, location=(0, 0.04, 0.30), scale=(1.35, 0.88, 0.55), mat=pillow_trim)
+
+    # 丝绸遮光眼罩（平放在枕面上，带两段立体眼罩隆起与松紧带）
+    mask_root = add_empty("SleepMask", location=(0, -0.02, 0.58))
+    add_rounded_box("MaskBridge", (0.64, 0.26, 0.065), location=(0, 0, 0), bevel=0.028, subdiv=1, mat=mask_mat).parent = mask_root
+    for sx in (-0.19, 0.19):
+        cup = add_sphere(f"MaskCup_{sx}", radius=0.17, location=(sx, 0, 0.01), scale=(1.12, 0.88, 0.32), mat=mask_mat)
+        parent_keep(cup, mask_root)
+    strap_pts = [
+        (-0.32, 0.0, 0.0),
+        (-0.46, 0.16, -0.04),
+        (0.0, 0.34, -0.06),
+        (0.46, 0.16, -0.04),
+        (0.32, 0.0, 0.0),
+    ]
+    add_bezier_tube("MaskStrap", strap_pts, radius=0.022, resolution=24, bevel_res=8, mat=mask_strap).parent = mask_root
+    mask_root.rotation_euler = (0.14, 0.0, -0.08)
+
+    # 枕面轻微呼吸起伏
+    set_bezier_keyframes(pillow, "scale", [
+        (1, (1.35, 0.88, 0.44)),
+        (60, (1.38, 0.90, 0.48)),
+        (120, (1.35, 0.88, 0.44)),
+    ])
+
+    # 悬浮柔光弯月（Bezier 弧月形，缓慢呼吸浮动）
+    moon_root = add_empty("MoonGroup", location=(0, 0, 1.38))
+    moon_pts = [
+        (-0.22, 0.0, 0.36),
+        (0.14, 0.0, 0.26),
+        (0.24, 0.0, 0.0),
+        (0.14, 0.0, -0.26),
+        (-0.22, 0.0, -0.36),
+    ]
+    add_bezier_tube("CrescentMoon", moon_pts, radius=0.095, resolution=28, bevel_res=12, mat=moon_mat).parent = moon_root
+    set_bezier_keyframes(moon_root, "location", [
+        (1, (0, 0, 1.32)),
+        (60, (0, 0, 1.48)),
+        (120, (0, 0, 1.32)),
+    ])
+    set_bezier_keyframes(moon_root, "rotation_euler", [
+        (1, (0.0, 0.12, -0.18)),
+        (60, (0.0, -0.12, 0.18)),
+        (120, (0.0, 0.12, -0.18)),
+    ])
+
+    # 528Hz 同心呼吸声波环（交替舒缓扩张）
+    for idx in range(2):
+        ring = add_torus(
+            f"NSDRRing_{idx}",
+            major_radius=0.72,
+            minor_radius=0.015,
+            location=(0, 0, 1.06 + idx * 0.14),
+            rotation=(0.24, -0.16 if idx == 0 else 0.16, 0),
+            mat=wave_mat,
+        )
+        s1 = 0.86 if idx == 0 else 1.24
+        s2 = 1.24 if idx == 0 else 0.86
+        set_bezier_keyframes(ring, "scale", [(1, (s1, s1, s1)), (60, (s2, s2, s2)), (120, (s1, s1, s1))])
+
+    # 漂浮微光星尘
+    star_specs = [(-0.74, -0.12, 1.28, 0.055), (0.72, 0.14, 1.46, 0.045), (-0.52, 0.24, 1.72, 0.038)]
+    for idx, (sx, sy, sz, sr) in enumerate(star_specs):
+        orb = add_sphere(f"Star_{idx}", radius=sr, location=(sx, sy, sz), mat=star_mat)
+        dz = 0.10 if idx % 2 == 0 else -0.10
+        set_bezier_keyframes(orb, "location", [
+            (1, (sx, sy, sz)),
+            (60, (sx, sy, sz + dz)),
+            (120, (sx, sy, sz)),
+        ])
+
+
 # ==============================================================================
 # 导出与可选预览渲染
 # ==============================================================================
@@ -759,6 +846,7 @@ BUILDERS = [
     ("slow-water-refill", build_slow_water_refill),
     ("stairwell-or-downstairs", build_stairwell_sun),
     ("afternoon-emergency", build_afternoon_emergency),
+    ("nsdr-20min", build_nsdr_lunch_nap),
 ]
 
 

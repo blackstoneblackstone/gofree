@@ -45,6 +45,9 @@ enum ExpandedWindow {
             if DivinationWindow.isDivinationWindow(window) { continue }
             if RestWindow.isRestWindow(window) { continue }
             if RestPopupWindow.isPopupWindow(window) { continue }
+            if MusicWindow.isMusicWindow(window) { continue }
+            if LunchNapWindow.isLunchNapWindow(window) { continue }
+            if YiJinJingWindow.isYiJinJingWindow(window) { continue }
             window.orderOut(nil)
         }
     }

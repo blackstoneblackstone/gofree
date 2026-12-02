@@ -614,6 +614,11 @@ final class RestReminderManager {
         let settings = AppSettings.shared
         guard settings.restReminderEnabled, !isPaused else { return }
 
+        // 若正在进行 NSDR 午休或易筋经跟练，暂不弹出工位休息提醒打扰
+        if LunchNapManager.shared.isRunning || YiJinJingManager.shared.isRunning {
+            return
+        }
+
         // 若限制了工作时段且当前不在工作时段，则延后不弹出
         if isOutsideWorkHours {
             return

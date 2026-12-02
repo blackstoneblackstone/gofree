@@ -107,6 +107,15 @@ final class AppSettings {
         didSet { defaults.set(restSuppressWhenCasting, forKey: Key.restSuppressWhenCasting) }
     }
 
+    /// 专注音乐音量与循环模式
+    var musicVolume: Double {
+        didSet { defaults.set(musicVolume, forKey: Key.musicVolume) }
+    }
+
+    var musicLoopMode: MusicLoopMode {
+        didSet { defaults.set(musicLoopMode.rawValue, forKey: Key.musicLoopMode) }
+    }
+
     static func apply(_ appearance: Appearance) {
         let app = NSApplication.shared
         switch appearance {
@@ -133,6 +142,8 @@ final class AppSettings {
         static let restWorkHoursOnly = "restWorkHoursOnly"
         static let restSoundEnabled = "restSoundEnabled"
         static let restSuppressWhenCasting = "restSuppressWhenCasting"
+        static let musicVolume = "musicVolume"
+        static let musicLoopMode = "musicLoopMode"
     }
 
     /// 测试/截图时可以指到别的 suite，保证不会动到用户真实的设置。
@@ -163,6 +174,8 @@ final class AppSettings {
             Key.restWorkHoursOnly: false,
             Key.restSoundEnabled: true,
             Key.restSuppressWhenCasting: true,
+            Key.musicVolume: 0.72,
+            Key.musicLoopMode: MusicLoopMode.list.rawValue,
         ])
         showsUSMarket = defaults.bool(forKey: Key.usMarket)
         showsHolidayCountdown = defaults.bool(forKey: Key.holidayCountdown)
@@ -183,5 +196,8 @@ final class AppSettings {
         restWorkHoursOnly = defaults.bool(forKey: Key.restWorkHoursOnly)
         restSoundEnabled = defaults.bool(forKey: Key.restSoundEnabled)
         restSuppressWhenCasting = defaults.bool(forKey: Key.restSuppressWhenCasting)
+        let savedVol = defaults.double(forKey: Key.musicVolume)
+        musicVolume = savedVol > 0 ? min(1, savedVol) : 0.72
+        musicLoopMode = MusicLoopMode(rawValue: defaults.string(forKey: Key.musicLoopMode) ?? "") ?? .list
     }
 }

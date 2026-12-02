@@ -17,6 +17,9 @@ enum GofreeMain {
 struct GofreeApp: App {
     @State private var store = AlmanacStore()
     @State private var calendarService = CalendarService.shared
+    @State private var musicManager = FocusMusicManager.shared
+    @State private var napManager = LunchNapManager.shared
+    @State private var yijinjingManager = YiJinJingManager.shared
     @State private var now = Date()
     @State private var showsMore = false
 
@@ -25,9 +28,10 @@ struct GofreeApp: App {
     init() {
         // 启动时套用保存的外观（跟随系统 / 浅色 / 深色）
         AppSettings.apply(AppSettings.shared.appearance)
-        // 启动定时休息提醒调度
+        // 启动定时休息与午休提醒调度
         RestReminderManager.shared.start()
-        // 调试用：GOFREE_OPEN_ON_LAUNCH=settings / divine / rest / rest-popup，启动即开对应窗口
+        LunchNapManager.shared.start()
+        // 调试用：GOFREE_OPEN_ON_LAUNCH=settings / divine / rest / rest-popup / nap / music，启动即开对应窗口
         // （两月视图需要 store，这里拿不到，就不支持了）
         if let target = ProcessInfo.processInfo.environment["GOFREE_OPEN_ON_LAUNCH"] {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
@@ -36,6 +40,9 @@ struct GofreeApp: App {
                 case "divine": DivinationWindow.open()
                 case "rest": RestWindow.open()
                 case "rest-popup": RestReminderManager.shared.triggerNow(playSound: false)
+                case "nap": LunchNapWindow.open()
+                case "yijinjing": YiJinJingWindow.open()
+                case "music": MusicWindow.open()
                 default: break
                 }
             }
@@ -51,11 +58,23 @@ struct GofreeApp: App {
                 showsMore: $showsMore
             )
         } label: {
-            Text(Self.statusText(for: now))
-                .onReceive(minuteTimer) { tick in
-                    now = tick
-                    store.refreshToday()   // 跨天时跟上今天的月份与选中日
+            HStack(spacing: 4) {
+                if napManager.isRunning {
+                    Image(systemName: "moon.stars.fill")
+                        .font(.system(size: 11, weight: .semibold))
+                } else if yijinjingManager.isRunning {
+                    Image(systemName: "figure.martial.arts")
+                        .font(.system(size: 11, weight: .semibold))
+                } else if musicManager.isPlaying {
+                    Image(systemName: "waveform")
+                        .font(.system(size: 11, weight: .semibold))
                 }
+                Text(Self.statusText(for: now))
+            }
+            .onReceive(minuteTimer) { tick in
+                now = tick
+                store.refreshToday()   // 跨天时跟上今天的月份与选中日
+            }
         }
         .menuBarExtraStyle(.window)
     }

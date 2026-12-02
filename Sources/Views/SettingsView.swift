@@ -4,19 +4,56 @@ struct SettingsView: View {
     @Bindable var settings: AppSettings
     @Bindable var calendarService: CalendarService
 
+    static let defaultWidth: CGFloat = 720
+
     @State private var cityDraft = ""
     @State private var keyDraft = ""
     @State private var keyStored = false
     @FocusState private var cityFocused: Bool
 
+    /// 「测试连接」的结果：一行绿字或红字
+    @State private var probeMessage: String?
+    @State private var probeOK = false
+    @State private var probing = false
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text("显示内容")
-                .font(.system(size: 11, weight: .semibold))
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .top, spacing: 14) {
+                // 左栏：显示内容与外观
+                displayCard
+                    .frame(width: 332)
+
+                // 右栏：定时休息 + 大模型
+                VStack(alignment: .leading, spacing: 12) {
+                    restCard
+                    llmCard
+                }
+                .frame(maxWidth: .infinity)
+            }
+
+            Text("设置会立即生效并被记住，天气数据来自 Open-Meteo。")
+                .font(.system(size: 10))
                 .foregroundStyle(Theme.textTertiary)
-                .padding(.horizontal, 14)
-                .padding(.top, 16)
-                .padding(.bottom, 4)
+                .padding(.horizontal, 2)
+        }
+        .padding(16)
+        .frame(width: Self.defaultWidth, alignment: .topLeading)
+        .background(Theme.divineSurface)
+        .onAppear {
+            cityDraft = settings.weatherCity
+            keyDraft = SecretStore.readAPIKey()
+            keyStored = !keyDraft.isEmpty
+        }
+        .onChange(of: cityFocused) { _, focused in
+            if !focused { commitCity() }
+        }
+    }
+
+    // MARK: - 左栏：显示内容
+
+    private var displayCard: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            sectionHeader("显示内容")
 
             row(
                 title: "美股财报与金融事件",
@@ -53,10 +90,20 @@ struct SettingsView: View {
                         .onSubmit { commitCity() }
                     Spacer(minLength: 0)
                 }
-                .padding(.horizontal, 14)
-                .padding(.leading, 0)
+                .padding(.horizontal, 12)
                 .padding(.bottom, 8)
             }
+
+            row(
+                title: "黄历详情",
+                subtitle: "可展开的 17 项：生肖、星宿、彭祖百忌…",
+                isOn: $settings.showsAlmanacDetails
+            )
+
+            Hairline()
+                .padding(.horizontal, 12)
+                .padding(.vertical, 6)
+
             VStack(alignment: .leading, spacing: 6) {
                 Text("外观")
                     .font(.system(size: 12, weight: .medium))
@@ -71,25 +118,24 @@ struct SettingsView: View {
                 .pickerStyle(.segmented)
                 .labelsHidden()
             }
-            .padding(.horizontal, 14)
+            .padding(.horizontal, 12)
             .padding(.bottom, 12)
+        }
+        .background {
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .fill(Theme.divineCard)
+        }
+        .overlay {
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .strokeBorder(Theme.divineCardStroke, lineWidth: 0.8)
+        }
+    }
 
-            row(
-                title: "黄历详情",
-                subtitle: "可展开的 17 项：生肖、星宿、彭祖百忌…",
-                isOn: $settings.showsAlmanacDetails
-            )
+    // MARK: - 右上：定时休息
 
-            Divider()
-                .padding(.horizontal, 14)
-                .padding(.top, 8)
-
-            Text("定时休息")
-                .font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(Theme.textTertiary)
-                .padding(.horizontal, 14)
-                .padding(.top, 10)
-                .padding(.bottom, 4)
+    private var restCard: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            sectionHeader("定时休息")
 
             row(
                 title: "启用定时休息提醒",
@@ -161,20 +207,25 @@ struct SettingsView: View {
                             .foregroundStyle(Theme.textSecondary)
                     }
                 }
-                .padding(.horizontal, 14)
-                .padding(.bottom, 8)
+                .padding(.horizontal, 12)
+                .padding(.bottom, 12)
             }
+        }
+        .background {
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .fill(Theme.divineCard)
+        }
+        .overlay {
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .strokeBorder(Theme.divineCardStroke, lineWidth: 0.8)
+        }
+    }
 
-            Divider()
-                .padding(.horizontal, 14)
-                .padding(.top, 8)
+    // MARK: - 右下：大模型
 
-            Text("大模型")
-                .font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(Theme.textTertiary)
-                .padding(.horizontal, 14)
-                .padding(.top, 10)
-                .padding(.bottom, 4)
+    private var llmCard: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            sectionHeader("大模型")
 
             row(
                 title: "启用大模型",
@@ -190,7 +241,7 @@ struct SettingsView: View {
                         Text("API Key")
                             .font(.system(size: 10))
                             .foregroundStyle(Theme.textTertiary)
-                            .frame(width: 62, alignment: .leading)
+                            .frame(width: 56, alignment: .leading)
                         SecureField("sk-…", text: $keyDraft)
                             .textFieldStyle(.roundedBorder)
                             .font(.system(size: 11))
@@ -207,49 +258,45 @@ struct SettingsView: View {
                             .disabled(!LLMClient.isConfigured || probing)
                             .pointerCursor()
                         if keyStored {
-                            Text("已保存到本机")
+                            Text("已保存")
                                 .font(.system(size: 9))
                                 .foregroundStyle(Theme.textTertiary)
                         }
                     }
                     if let probeMessage {
                         Text(probeMessage)
-                            .font(.system(size: 9))
+                            .font(.system(size: 9.5))
                             .foregroundStyle(probeOK ? Theme.jieqi : Theme.festival)
                             .fixedSize(horizontal: false, vertical: true)
                             .accessibilityLabel(Text(verbatim: (probeOK ? "连接正常：" : "连接失败：") + probeMessage))
                     }
-                    Text("Key 明文存在 ~/Library/Application Support/gofree/secrets.json（仅本人可读），不进钥匙串、不进 plist；DeepSeek、Moonshot 等兼容 /chat/completions 的服务改 Base URL 与模型名即可。现在用到它的是「占一卦」，以后新功能直接复用这套配置。")
-                        .font(.system(size: 9))
+                    Text("Key 明文存在 ~/Library/Application Support/gofree/secrets.json（仅本人可读）；DeepSeek、Moonshot 等兼容 /chat/completions 的服务改 Base URL 与模型名即可。")
+                        .font(.system(size: 9.5))
                         .foregroundStyle(Theme.textTertiary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                .padding(.horizontal, 14)
-                .padding(.bottom, 8)
+                .padding(.horizontal, 12)
+                .padding(.bottom, 12)
             }
-
-            Text("设置会立即生效并被记住，天气数据来自 Open-Meteo。")
-                .font(.system(size: 10))
-                .foregroundStyle(Theme.textTertiary)
-                .padding(.horizontal, 14)
-                .padding(.top, 8)
-                .padding(.bottom, 14)
         }
-        .frame(width: 340)
-        .onAppear {
-            cityDraft = settings.weatherCity
-            keyDraft = SecretStore.readAPIKey()
-            keyStored = !keyDraft.isEmpty
+        .background {
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .fill(Theme.divineCard)
         }
-        .onChange(of: cityFocused) { _, focused in
-            if !focused { commitCity() }
+        .overlay {
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .strokeBorder(Theme.divineCardStroke, lineWidth: 0.8)
         }
     }
 
-    /// 「测试连接」的结果：一行绿字或红字
-    @State private var probeMessage: String?
-    @State private var probeOK = false
-    @State private var probing = false
+    private func sectionHeader(_ title: String) -> some View {
+        Text(title)
+            .font(.system(size: 11, weight: .semibold))
+            .foregroundStyle(Theme.textTertiary)
+            .padding(.horizontal, 12)
+            .padding(.top, 11)
+            .padding(.bottom, 2)
+    }
 
     private func probe() {
         probing = true
@@ -283,7 +330,7 @@ struct SettingsView: View {
             Text(title)
                 .font(.system(size: 10))
                 .foregroundStyle(Theme.textTertiary)
-                .frame(width: 62, alignment: .leading)
+                .frame(width: 56, alignment: .leading)
             TextField(placeholder, text: text)
                 .textFieldStyle(.roundedBorder)
                 .font(.system(size: 11))
@@ -298,7 +345,7 @@ struct SettingsView: View {
     }
 
     private func row(title: String, subtitle: String, isOn: Binding<Bool>) -> some View {
-        HStack(alignment: .top, spacing: 12) {
+        HStack(alignment: .top, spacing: 10) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
                     .font(.system(size: 12, weight: .medium))
@@ -307,13 +354,13 @@ struct SettingsView: View {
                     .foregroundStyle(Theme.textTertiary)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            Spacer(minLength: 8)
+            Spacer(minLength: 6)
             Toggle("", isOn: isOn)
                 .labelsHidden()
                 .toggleStyle(.switch)
                 .controlSize(.small)
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 8)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 7)
     }
 }

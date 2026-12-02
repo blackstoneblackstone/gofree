@@ -5,16 +5,38 @@ import SwiftUI
 /// Blender 5.3 导出的真 3D（.usdz）动作演示舞台：
 /// 带程序化影棚柔光箱环境贴图、HDR Bloom、软投影、自动居中构图，并支持鼠标拖拽自由旋转查看。
 struct Rest3DSceneView: View {
-    let activity: RestActivity
+    let modelID: String
+    let tint: Color
+    let icon: String
+    let visualCue: String
     var height: CGFloat = 188
+    var fitFactor: Double = 2.55
+
+    init(activity: RestActivity, height: CGFloat = 188, fitFactor: Double = 2.55) {
+        self.modelID = activity.id
+        self.tint = activity.category.tint
+        self.icon = activity.icon
+        self.visualCue = activity.visualCue
+        self.height = height
+        self.fitFactor = fitFactor
+    }
+
+    init(modelID: String, tint: Color, icon: String, visualCue: String, height: CGFloat = 188, fitFactor: Double = 2.55) {
+        self.modelID = modelID
+        self.tint = tint
+        self.icon = icon
+        self.visualCue = visualCue
+        self.height = height
+        self.fitFactor = fitFactor
+    }
 
     var body: some View {
         VStack(spacing: 0) {
             ZStack {
                 RadialGradient(
                     colors: [
-                        activity.category.tint.opacity(0.18),
-                        activity.category.tint.opacity(0.04),
+                        tint.opacity(0.18),
+                        tint.opacity(0.04),
                         .clear
                     ],
                     center: UnitPoint(x: 0.5, y: 0.48),
@@ -23,16 +45,16 @@ struct Rest3DSceneView: View {
                 )
 
                 // SceneKit 加载 Blender .usdz 高模 + 关键帧动画
-                RestUSDZViewRepresentable(activityID: activity.id)
+                RestUSDZViewRepresentable(activityID: modelID, fitFactor: fitFactor)
             }
             .frame(height: max(120, height - 30))
 
             // 底部独立动作要领条（不与 3D 画面重叠）
             HStack(spacing: 5) {
-                Image(systemName: activity.icon)
+                Image(systemName: icon)
                     .font(.system(size: 10, weight: .semibold))
-                    .foregroundStyle(activity.category.tint)
-                Text(activity.visualCue)
+                    .foregroundStyle(tint)
+                Text(visualCue)
                     .font(.system(size: 10.5, weight: .semibold))
                     .foregroundStyle(Color.primary)
                     .lineLimit(1)
@@ -48,7 +70,7 @@ struct Rest3DSceneView: View {
         .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
         .overlay {
             RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .strokeBorder(activity.category.tint.opacity(0.22), lineWidth: 0.8)
+                .strokeBorder(tint.opacity(0.22), lineWidth: 0.8)
         }
     }
 }
@@ -57,9 +79,11 @@ struct Rest3DSceneView: View {
 
 private struct RestUSDZViewRepresentable: NSViewRepresentable {
     let activityID: String
+    let fitFactor: Double
 
     final class Coordinator {
         var currentActivityID: String = ""
+        var currentFitFactor: Double = 2.55
     }
 
     func makeCoordinator() -> Coordinator {
@@ -77,14 +101,16 @@ private struct RestUSDZViewRepresentable: NSViewRepresentable {
         view.isPlaying = true
         view.loops = true
         context.coordinator.currentActivityID = activityID
-        view.scene = RestUSDZSceneLoader.loadScene(for: activityID)
+        context.coordinator.currentFitFactor = fitFactor
+        view.scene = RestUSDZSceneLoader.loadScene(for: activityID, fitFactor: fitFactor)
         return view
     }
 
     func updateNSView(_ nsView: SCNView, context: Context) {
-        guard context.coordinator.currentActivityID != activityID else { return }
+        guard context.coordinator.currentActivityID != activityID || context.coordinator.currentFitFactor != fitFactor else { return }
         context.coordinator.currentActivityID = activityID
-        nsView.scene = RestUSDZSceneLoader.loadScene(for: activityID)
+        context.coordinator.currentFitFactor = fitFactor
+        nsView.scene = RestUSDZSceneLoader.loadScene(for: activityID, fitFactor: fitFactor)
         nsView.isPlaying = true
     }
 }
@@ -137,7 +163,7 @@ private enum RestUSDZSceneLoader {
         return image
     }()
 
-    static func loadScene(for activityID: String) -> SCNScene {
+    static func loadScene(for activityID: String, fitFactor: Double = 2.55) -> SCNScene {
         let scene = SCNScene()
         scene.background.contents = NSColor.clear
         scene.lightingEnvironment.contents = studioEnvironmentImage
@@ -146,8 +172,9 @@ private enum RestUSDZSceneLoader {
         let stage = SCNNode()
         scene.rootNode.addChildNode(stage)
 
-        // 加载 Blender 导出的 .usdz（同时兼容 RestModels 子目录与扁平资源路径）
+        // 加载 Blender 导出的 .usdz（兼容 RestModels / YiJinJingModels 子目录与扁平资源路径）
         let url = Bundle.main.url(forResource: activityID, withExtension: "usdz", subdirectory: "RestModels")
+            ?? Bundle.main.url(forResource: activityID, withExtension: "usdz", subdirectory: "YiJinJingModels")
             ?? Bundle.main.url(forResource: activityID, withExtension: "usdz")
 
         if let url, let loaded = try? SCNScene(url: url, options: [
@@ -175,7 +202,7 @@ private enum RestUSDZSceneLoader {
                 max(0.01, maxB.z - minB.z)
             )
             let maxDim = max(size.x, max(size.y, size.z))
-            let fitScale = CGFloat(2.55 / maxDim)
+            let fitScale = CGFloat(fitFactor / Double(maxDim))
             modelRoot.scale = SCNVector3(fitScale, fitScale, fitScale)
             modelRoot.position = SCNVector3(
                 -center.x * fitScale,
