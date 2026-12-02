@@ -11,3 +11,7 @@ DerivedData/
 xcuserdata/
 *.xcscmblueprint
 *.xccheckout
+
+# Python cache
+__pycache__/
+*.py[cod]

@@ -4,6 +4,16 @@ struct RestGuideView: View {
     @Bindable var manager: RestReminderManager
     @Bindable var settings: AppSettings
     @State private var previewActivity: RestActivity = RestReminderManager.shared.currentActivity
+    @State private var previewStepIndex: Int = 0
+
+    private var displayedStepIndex: Int {
+        if let session = manager.activeSession,
+           !session.isCompleted,
+           session.activity.id == previewActivity.id {
+            return session.currentStepIndex
+        }
+        return min(max(0, previewStepIndex), max(0, previewActivity.steps.count - 1))
+    }
 
     static let defaultWidth: CGFloat = 780
     static let defaultHeight: CGFloat = 560
@@ -46,15 +56,19 @@ struct RestGuideView: View {
         .background(Theme.divineSurface)
         .onChange(of: manager.currentActivity.id) { _, _ in
             previewActivity = manager.currentActivity
+            previewStepIndex = 0
+        }
+        .onChange(of: previewActivity.id) { _, _ in
+            previewStepIndex = 0
         }
     }
 
-    // MARK: - 3D 动作演示预览卡
+    // MARK: - 分步视频演示预览卡
 
     private var previewStageCard: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 6) {
-                Text("3D 动作演示")
+                Text("分步视频演示")
                     .font(.system(size: 11, weight: .semibold))
                     .foregroundStyle(Theme.textTertiary)
                 Text("· \(previewActivity.title)")
@@ -62,12 +76,19 @@ struct RestGuideView: View {
                     .foregroundStyle(Color.primary)
                     .lineLimit(1)
                 Spacer(minLength: 4)
-                Text("可拖拽旋转 · 点右侧切换")
+                Text("点步骤切片段 · 点右侧换项")
                     .font(.system(size: 9.5))
                     .foregroundStyle(Theme.textTertiary)
             }
 
-            Rest3DSceneView(activity: previewActivity, height: 168)
+            RestStepVideoView(
+                activity: previewActivity,
+                stepIndex: displayedStepIndex,
+                height: 214,
+                onSelectStep: { idx in
+                    previewStepIndex = idx
+                }
+            )
 
             // 选中项目的分步执行清单
             VStack(alignment: .leading, spacing: 6) {
@@ -98,27 +119,28 @@ struct RestGuideView: View {
                     .pointerCursor()
                 }
 
-                ForEach(previewActivity.steps) { step in
+                ForEach(Array(previewActivity.steps.enumerated()), id: \.element.id) { idx, step in
+                    let isSelected = idx == displayedStepIndex
                     HStack(alignment: .top, spacing: 8) {
                         Text("\(step.id)")
                             .font(.system(size: 9.5, weight: .bold, design: .rounded))
-                            .foregroundStyle(previewActivity.category.tint)
+                            .foregroundStyle(isSelected ? Color.white : previewActivity.category.tint)
                             .frame(width: 18, height: 18)
                             .background {
                                 Circle()
-                                    .fill(previewActivity.category.tint.opacity(0.14))
+                                    .fill(isSelected ? previewActivity.category.tint : previewActivity.category.tint.opacity(0.14))
                             }
                             .padding(.top, 1)
 
                         VStack(alignment: .leading, spacing: 1.5) {
                             HStack(spacing: 6) {
                                 Text(step.title)
-                                    .font(.system(size: 11.5, weight: .semibold))
+                                    .font(.system(size: 11.5, weight: isSelected ? .bold : .semibold))
                                     .foregroundStyle(Color.primary)
                                 Spacer(minLength: 4)
                                 Text(step.durationLabel)
-                                    .font(.system(size: 9.5, weight: .medium))
-                                    .foregroundStyle(Theme.textTertiary)
+                                    .font(.system(size: 9.5, weight: isSelected ? .semibold : .medium))
+                                    .foregroundStyle(isSelected ? previewActivity.category.tint : Theme.textTertiary)
                                     .monospacedDigit()
                             }
                             Text(step.instruction)
@@ -132,8 +154,20 @@ struct RestGuideView: View {
                     .padding(.vertical, 6)
                     .background {
                         RoundedRectangle(cornerRadius: 8, style: .continuous)
-                            .fill(Theme.divineInset)
+                            .fill(isSelected ? previewActivity.category.tint.opacity(0.09) : Theme.divineInset)
                     }
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 8, style: .continuous)
+                            .strokeBorder(
+                                isSelected ? previewActivity.category.tint.opacity(0.35) : Color.clear,
+                                lineWidth: 0.8
+                            )
+                    }
+                    .contentShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    .onTapGesture {
+                        previewStepIndex = idx
+                    }
+                    .pointerCursor()
                 }
             }
         }

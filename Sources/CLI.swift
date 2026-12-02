@@ -591,6 +591,16 @@ enum SelfCheck {
         expect(Verdict.make(score: 0, summary: "").level == .cautious, "分数 0 应判审慎")
         expect(Verdict.make(score: -0.6, summary: "").level == .avoid, "分数 -0.6 应判不宜")
 
+        for item in RestActivity.allItems + [RestActivity.afternoonEmergency] {
+            for idx in item.steps.indices {
+                let resName = item.videoResourceName(forStepIndex: idx)
+                expect(
+                    RestLoopingVideoNSView.resolveVideoURL(for: resName) != nil,
+                    "休息步骤视频缺失：\(item.id) step[\(idx)] -> \(resName).mp4"
+                )
+            }
+        }
+
         print("自检完成：\(checks) 项检查，\(failures.count) 项失败")
         for failure in failures {
             print("✗ \(failure)")

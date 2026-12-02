@@ -4,7 +4,7 @@
 
 # gofree
 
-**工作的目的是获得自由 · 原生 macOS 菜单栏万年历、美股财经、《高岛易断》与 3D 定时休息提醒工具**
+**工作的目的是获得自由 · 原生 macOS 菜单栏万年历、美股财经、《高岛易断》、AI 真人分步休息与身心充电工具**
 
 [![macOS](https://img.shields.io/badge/macOS-15.0%2B-000000?logo=apple&logoColor=white)](https://github.com/blackstoneblackstone/gofree/releases/latest)
 [![SwiftUI](https://img.shields.io/badge/SwiftUI-Native-3B6CF5?logo=swift&logoColor=white)](https://developer.apple.com/xcode/swiftui/)
@@ -17,7 +17,7 @@
 
 ---
 
-`gofree` 是一款纯原生 SwiftUI 打造的 macOS 菜单栏应用（无 Electron，支持浅色 / 深色模式自适应）。点开菜单栏即可一屏看完 **农历黄历、法定休班、实时天气、美股财报与宏观数据**，并内置以 **《高岛易断》** 为核心的「占一事」易占与 AI 解卦功能，以及带 **Blender 3D 动作演示与分步倒计时** 的「定时休息提醒」。
+`gofree` 是一款纯原生 SwiftUI 打造的 macOS 菜单栏应用（无 Electron，支持浅色 / 深色模式自适应）。点开菜单栏即可一屏看完 **农历黄历、法定休班、实时天气、美股财报与宏观数据**，并内置以 **《高岛易断》** 为核心的「占一事」易占与 AI 解卦、带 **Google AI 真人分步无缝循环视频演示** 的「歇一下」定时休息，以及 **20 分钟午休 NSDR、易筋经十二式跟练与专注音乐**。
 
 <p align="center">
   <img src="design/feature-hero-16x9.png" width="880" alt="gofree 全功能总览（真实界面）" />
@@ -61,7 +61,7 @@
 - **AI 结合原问题解卦**：支持配置任意 OpenAI 兼容接口（Base URL / 模型名 / API Key 仅存本机），紧扣你问的具体问题与《高岛易断》原典给出平实直白的判断，且左栏结论印鉴与 AI 研判自动同步。
 - **一事不二占 & 往占记录**：重复或相近问法自动提醒，所有往占自动落盘本机，随时点击回看。
 
-### 4. 定时休息提醒（Blender 3D 动作演示 + 分步引导）
+### 4. 「歇一下」定时休息提醒（AI 真人分步视频演示 + 分步引导）
 
 <p align="center">
   <img src="design/feature-rest-reminder-16x9.png" width="840" alt="定时休息提醒功能介绍" />
@@ -71,10 +71,16 @@
   - **一、留在工位：0 破绽的「隐形休息」**：「托腮/扶额」伪装深思、桌子底下的肌肉松绑（勾脚尖/绷脚背）、戴降噪耳机只听环境音、切去低耗能伪装任务。
   - **二、离开工位：用「合理借口」彻底断电 3 分钟**：不带手机去洗手间（最管用）、刻意把接水拉长到 3 分钟、借拿快递/接电话去楼梯间伸懒腰或下楼晒太阳。
   - **下午犯困急救组合**：「不带手机去洗手间闭眼 2 分钟 + 冷水冲手腕」，下午时段（13:00–18:00）自动高亮提示。
-- **8 套 Blender 3D 动作演示（`.usdz`）**：使用 Blender 建模并导出带 120 帧循环关键帧动画的 `.usdz` 微缩 3D 场景，支持鼠标拖拽 360° 旋转查看，浅色 / 深色双主题自适应。
-- **分步倒计时引导**：每项休息拆分为 3 个可执行步骤；点击「开始休息」后，右上角非抢焦点浮窗自动随倒计时推进第 1 → 2 → 3 步，高亮当前步骤进度条与剩余秒数。
+- **21 段 Google AI 真人分步无缝循环短片（`.mp4`）**：基于 `gemini-nano-banana-2.1` 定妆参考与 `gemini-omni-1.2-flash` 为每个休息步骤生成独立实景动作短片（全场景保持统一人物形象与穿搭）；静态呼吸/拉伸动作采用正反无缝往返闭环，单向走动/流水动作采用柔和画面叠化，配合 `AVMutableComposition` 长轨道连续合成实现零卡顿循环。**默认静音播放**（右上角支持一键开启环境音），浮窗收起或遮挡时自动暂停解码零耗电。
+- **分步倒计时与短片实时联动**：每项休息拆分为 3 个可执行步骤，未开始时点击任意步骤或左上角步骤胶囊即可切换预览对应短片；点击「开始休息」后，右上角非抢焦点浮窗随倒计时自动推进第 1 → 2 → 3 步并同步切换对应步骤视频。
 - **智能交替策略与贴心控制**：默认每 45 分钟提醒一次，工位隐形休息与离座断电交替触发（每隔 1–1.5 小时离座断电一次），也可切换仅留在工位 / 仅离开工位；支持电脑休眠唤醒后自动重置计时、仅工作时段（9:00–19:00）、轻柔提示音与 10 分钟稍后提醒。
 - **投屏 / 共享屏幕时不自动弹出**：无需录屏权限即可检测屏幕镜像、AirPlay 投屏、会议软件共享屏幕（飞书 / 腾讯会议 / Zoom / 钉钉 / Teams / 微信）及 Keynote / PowerPoint 全屏演示；投屏期间定时到点自动顺延 5 分钟不弹出，主动打开时仍正常展示。
+
+### 5. 午休 NSDR、易筋经十二式与工作专注音乐
+
+- **午休 NSDR（20 分钟非睡眠深度休息）**：独立横向双栏工作台，左栏配备 Blender 3D 场景与内置 528Hz Yoga Nidra 引导音频播放器，右栏提供 4 阶段神经降频与全身扫描进度及每日午休定时提醒。
+- **易筋经十二式跟练**：完整收录韦驮献杵至掉尾势十二式功法要领、呼吸节拍与中文语音口令播报，支持「实拍动图 / 3D 自由旋转视角」一键切换及单式 30 / 60 / 90 秒时长调节。
+- **工作专注音乐**：轻量级本地专注歌单播放器，支持拖拽导入本地音频文件及列表循环 / 单曲循环 / 随机播放。
 
 ## 安装与使用
 
@@ -102,7 +108,7 @@ cd gofree
 # 3. 打包成 DMG（输出到 dist/gofree.dmg）
 ./tools/package_dmg.sh
 
-# 4. 运行 170+ 项内置自检
+# 4. 运行 197 项内置自检
 ./build/Build/Products/Release/gofree.app/Contents/MacOS/gofree --selftest
 ```
 
@@ -120,36 +126,46 @@ gofree --market 2026-11-26
 gofree --weather 杭州 2026-11-26
 
 # 截取定时休息浮窗 / 指南窗口预览图（TC_PREVIEW_DARK=1 切深色模式）
-TC_PREVIEW_REST_POPUP=1 TC_PREVIEW_DARK=0 gofree --preview /tmp/rest-light.png 2026-11 26
-TC_PREVIEW_REST_POPUP=1 TC_PREVIEW_REST_ACTIVE=1 TC_PREVIEW_DARK=1 gofree --preview /tmp/rest-dark.png 2026-11 26
+TC_PREVIEW_REST_POPUP=1 TC_PREVIEW_DARK=0 gofree --preview /tmp/rest-light.png 2026-12 2
+TC_PREVIEW_REST_POPUP=1 TC_PREVIEW_REST_ACTIVE=1 TC_PREVIEW_DARK=1 gofree --preview /tmp/rest-dark.png 2026-12 2
 
-# 使用本机 Blender 重新生成全部 3D 模型（定时休息 8 套 + 占一事 3 套）
-/Applications/Blender.app/Contents/MacOS/Blender --background --python tools/generate_rest_3d.py
+# 使用 Google Gemini API 重新生成「歇一下」21 段分步视频并烘焙无缝循环（需配置 GEMINI_API_KEY）
+python3 tools/generate_rest_videos.py
+swift tools/bake_smooth_loops.swift <raw_dir> Resources/RestVideos
+
+# 使用本机 Blender 重新生成 3D 模型（占一事 / 午休 / 易筋经）
 /Applications/Blender.app/Contents/MacOS/Blender --background --python tools/generate_divine_3d.py
+/Applications/Blender.app/Contents/MacOS/Blender --background --python tools/generate_yijinjing_3d.py
 ```
 
 ## 项目结构
 
 ```text
 Sources/
-├── App.swift                  # 菜单栏入口与窗口调度
-├── AlmanacEngine.swift        # 农历、节气、黄历本地计算
-├── MarketCalendar.swift       # 美股财报、宏观事件、休市与期权到期
-├── WeatherService.swift       # Open-Meteo 天气与本地缓存
-├── LLMClient.swift            # OpenAI 兼容模型客户端
-├── RestReminder.swift         # 定时休息调度、分步引导与 7+1 套休息方案
+├── App.swift                   # 菜单栏入口与窗口调度
+├── AlmanacEngine.swift         # 农历、节气、黄历本地计算
+├── MarketCalendar.swift        # 美股财报、宏观事件、休市与期权到期
+├── WeatherService.swift        # Open-Meteo 天气与本地缓存
+├── LLMClient.swift             # OpenAI 兼容模型客户端
+├── RestReminder.swift          # 定时休息调度、分步引导与 7+1 套休息方案
+├── LunchNap.swift              # 20 分钟 NSDR 午休引导与定时提醒
+├── YiJinJing.swift             # 易筋经十二式自动跟练与语音口令播报
+├── FocusMusic.swift            # 工作专注音乐歌单管理与循环播放
 ├── ScreenSharingDetector.swift # 投屏 / 镜像 / 共享屏幕 / 全屏演示检测
-├── IChing/                    # 起卦引擎、高岛易断解析与切题匹配、AI 提示词
-└── Views/                     # SwiftUI 界面、SceneKit USDZ 3D 舞台与动效
+├── IChing/                     # 起卦引擎、高岛易断解析与切题匹配、AI 提示词
+└── Views/                      # SwiftUI 界面、AVFoundation 分步视频播放器与 SceneKit 3D 舞台
 Resources/
-├── iching.json                # 六十四卦《周易》原文与《高岛易断》全本
-├── Holidays.json              # 中国法定节假日与调休数据
-├── sp500.txt                  # 标普 500 成分股过滤列表
-├── DivineModels/              # 3 套 Blender 导出的占卦 3D 模型（.usdz）
-└── RestModels/                # 8 套 Blender 导出的休息 3D 动画模型（.usdz）
-Vendor/LunarSwift/             # 内置 MIT 农历算法库
-tools/                         # 构建、调试、DMG 打包与 Blender 3D 生成脚本
-.github/workflows/release.yml  # 合并 main 自动编译自检并发布 DMG
+├── iching.json                 # 六十四卦《周易》原文与《高岛易断》全本
+├── Holidays.json               # 中国法定节假日与调休数据
+├── sp500.txt                   # 标普 500 成分股过滤列表
+├── RestVideos/                 # 21 段 Google AI 生成的无缝循环分步休息短片（.mp4）
+├── RestAudio/                  # 20 分钟 528Hz NSDR 深度休息引导音频（.m4a）
+├── DivineModels/               # 3 套 Blender 导出的占卦 3D 模型（.usdz）
+├── YiJinJingModels/            # 12 套易筋经招式 3D 模型（.usdz）与实拍动图（YiJinJingPhotos/）
+└── RestModels/                 # 午休与备用 Blender 3D 动画模型（.usdz）
+Vendor/LunarSwift/              # 内置 MIT 农历算法库
+tools/                          # 构建、DMG 打包、Google AI 视频生成与循环烘焙、Blender 3D 脚本
+.github/workflows/release.yml   # 合并 main 自动编译自检并发布 DMG
 ```
 
 ## 数据来源与致谢

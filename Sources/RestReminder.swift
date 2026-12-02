@@ -105,6 +105,14 @@ struct RestActivity: Identifiable, Hashable {
         return "\(minutes) 分钟"
     }
 
+    /// 对应步骤的视频资源名（下午犯困急救复用「不带手机去洗手间」的 3 段动作视频）
+    func videoResourceName(forStepIndex stepIndex: Int) -> String {
+        let clamped = min(max(0, stepIndex), max(0, steps.count - 1))
+        let stepID = steps.isEmpty ? (clamped + 1) : steps[clamped].id
+        let baseID = (id == Self.afternoonEmergency.id) ? "restroom-no-phone" : id
+        return "\(baseID)-step\(stepID)"
+    }
+
     static let atDeskItems: [RestActivity] = [
         RestActivity(
             id: "chin-rest",

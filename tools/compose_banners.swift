@@ -257,14 +257,14 @@ func renderHeroBanner(projectRoot: String, shotsDir: String) {
     let brandFont = NSFont(name: "PingFangSC-Semibold", size: 52) ?? .systemFont(ofSize: 52, weight: .bold)
     let tagFont = NSFont(name: "PingFangSC-Regular", size: 24) ?? .systemFont(ofSize: 24, weight: .regular)
     drawText("gofree", at: CGPoint(x: 202, y: H - 142), font: brandFont, color: rgba(24, 20, 30))
-    drawText("工作的目的是获得自由 · 原生 macOS 菜单栏日历 / 美股 / 易断 / 3D 定时休息", at: CGPoint(x: 202, y: H - 178), font: tagFont, color: rgba(92, 86, 102))
+    drawText("工作的目的是获得自由 · 原生 macOS 菜单栏日历 / 美股 / 易断 / AI 真人分步休息与充电", at: CGPoint(x: 202, y: H - 178), font: tagFont, color: rgba(92, 86, 102))
 
     // 四枚小胶囊特性标（电光橙 × 荧光青柠 × 电光紫）
     let pills = [
         ("calendar", "离线万年历", rgba(236, 78, 22)),
         ("chart.line.uptrend.xyaxis", "美股 S&P 500", rgba(196, 116, 8)),
         ("sparkles", "Blender 3D 占卦", rgba(104, 78, 226)),
-        ("cup.and.saucer.fill", "3D 分步定时休息", rgba(42, 142, 52))
+        ("video.fill", "AI 真人分步休息", rgba(42, 142, 52))
     ]
     var px: CGFloat = 92
     let pFont = NSFont(name: "PingFangSC-Medium", size: 19) ?? .systemFont(ofSize: 19, weight: .medium)
@@ -420,8 +420,8 @@ renderFeatureBanner(BannerSpec(
     title: "定时休息提醒",
     subtitle: "0 破绽工位隐形休息 × 3 分钟离座断电",
     bullets: [
-        FeatureBullet(symbol: "cube.fill", tint: indigo, title: "8 套 Blender 3D 动作演示", subtitle: "真 3D 动画小景支持拖拽旋转，一眼看懂做什么"),
-        FeatureBullet(symbol: "list.number", tint: jade, title: "分步倒计时实时引导", subtitle: "3 步自动推进高亮当前进度，轻松放空大脑"),
+        FeatureBullet(symbol: "video.fill", tint: indigo, title: "21 段 AI 真人分步视频", subtitle: "同角色实景无缝循环短片，默认静音带一键环境音开关"),
+        FeatureBullet(symbol: "list.number", tint: jade, title: "分步倒计时自动切视频", subtitle: "随第 1→2→3 步自动切换对应动作短片，点步骤可预览"),
         FeatureBullet(symbol: "arrow.triangle.2.circlepath", tint: violet, title: "智能交替策略 + 犯困急救", subtitle: "工位与离座交替，下午闭眼 2 分钟 + 冷水冲手腕"),
         FeatureBullet(symbol: "airplayvideo", tint: amber, title: "投屏时不自动弹出", subtitle: "会议共享屏幕与投影演示自动顺延不打扰")
     ],

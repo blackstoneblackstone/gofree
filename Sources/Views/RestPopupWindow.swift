@@ -105,17 +105,30 @@ enum RestPopupWindow {
 struct RestPopupView: View {
     @Bindable var manager: RestReminderManager
     var onResize: () -> Void = {}
+    @State private var previewStepIndex: Int = 0
 
     private var activity: RestActivity {
         manager.activeSession?.activity ?? manager.currentActivity
+    }
+
+    private var displayedStepIndex: Int {
+        if let session = manager.activeSession {
+            return session.currentStepIndex
+        }
+        return min(max(0, previewStepIndex), max(0, activity.steps.count - 1))
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 11) {
             header
 
-            // 3D 动作演示舞台：一眼看懂现在要做什么
-            Rest3DSceneView(activity: activity, height: 176)
+            // 分步视频演示舞台：每个步骤对应独立动作短片，倒计时期间随步骤自动切换
+            RestStepVideoView(
+                activity: activity,
+                stepIndex: displayedStepIndex,
+                height: 206,
+                onSelectStep: manager.activeSession == nil ? { previewStepIndex = $0 } : nil
+            )
 
             if let session = manager.activeSession {
                 activeSessionBody(session)
@@ -137,6 +150,10 @@ struct RestPopupView: View {
                 .strokeBorder(Theme.cardSolidStroke, lineWidth: 0.8)
         }
         .onChange(of: manager.currentActivity.id) { _, _ in
+            previewStepIndex = 0
+            DispatchQueue.main.async { onResize() }
+        }
+        .onChange(of: manager.activeSession?.currentStepIndex) { _, _ in
             DispatchQueue.main.async { onResize() }
         }
         .onChange(of: manager.activeSession?.isCompleted) { _, _ in
@@ -235,27 +252,28 @@ struct RestPopupView: View {
             }
 
             VStack(alignment: .leading, spacing: 6) {
-                ForEach(activity.steps) { step in
+                ForEach(Array(activity.steps.enumerated()), id: \.element.id) { idx, step in
+                    let isSelected = idx == displayedStepIndex
                     HStack(alignment: .top, spacing: 8) {
                         Text("\(step.id)")
                             .font(.system(size: 9.5, weight: .bold, design: .rounded))
-                            .foregroundStyle(activity.category.tint)
+                            .foregroundStyle(isSelected ? Color.white : activity.category.tint)
                             .frame(width: 18, height: 18)
                             .background {
                                 Circle()
-                                    .fill(activity.category.tint.opacity(0.14))
+                                    .fill(isSelected ? activity.category.tint : activity.category.tint.opacity(0.14))
                             }
                             .padding(.top, 1)
 
                         VStack(alignment: .leading, spacing: 2) {
                             HStack(spacing: 6) {
                                 Text(step.title)
-                                    .font(.system(size: 11.5, weight: .semibold))
+                                    .font(.system(size: 11.5, weight: isSelected ? .bold : .semibold))
                                     .foregroundStyle(Color.primary)
                                 Spacer(minLength: 4)
                                 Text(step.durationLabel)
-                                    .font(.system(size: 9.5, weight: .medium))
-                                    .foregroundStyle(Theme.textTertiary)
+                                    .font(.system(size: 9.5, weight: isSelected ? .semibold : .medium))
+                                    .foregroundStyle(isSelected ? activity.category.tint : Theme.textTertiary)
                                     .monospacedDigit()
                             }
                             Text(step.instruction)
@@ -269,12 +287,20 @@ struct RestPopupView: View {
                     .padding(.vertical, 6)
                     .background {
                         RoundedRectangle(cornerRadius: 8, style: .continuous)
-                            .fill(Theme.tileFill)
+                            .fill(isSelected ? activity.category.tint.opacity(0.09) : Theme.tileFill)
                     }
                     .overlay {
                         RoundedRectangle(cornerRadius: 8, style: .continuous)
-                            .strokeBorder(Theme.tileStroke, lineWidth: 0.5)
+                            .strokeBorder(
+                                isSelected ? activity.category.tint.opacity(0.32) : Theme.tileStroke,
+                                lineWidth: isSelected ? 0.85 : 0.5
+                            )
                     }
+                    .contentShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    .onTapGesture {
+                        previewStepIndex = idx
+                    }
+                    .pointerCursor()
                 }
             }
 
