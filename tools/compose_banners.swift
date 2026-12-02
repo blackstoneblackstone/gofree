@@ -2,7 +2,7 @@ import AppKit
 import CoreGraphics
 import Foundation
 
-/// 用真实 gofree @2x 截图 + 原生 PingFang SC + SF Symbols 合成 5 张 1920×1080（严格 16:9）功能介绍图。
+/// 用真实 gofree @2x 截图 + 原生 PingFang SC + SF Symbols 合成 8 张 1920×1080（严格 16:9）功能介绍图。
 /// 用法：swift tools/compose_banners.swift <real_shots_dir>
 
 struct FeatureBullet {
@@ -259,12 +259,13 @@ func renderHeroBanner(projectRoot: String, shotsDir: String) {
     drawText("gofree", at: CGPoint(x: 202, y: H - 142), font: brandFont, color: rgba(24, 20, 30))
     drawText("工作的目的是获得自由 · 原生 macOS 菜单栏日历 / 美股 / 易断 / AI 真人分步休息与充电", at: CGPoint(x: 202, y: H - 178), font: tagFont, color: rgba(92, 86, 102))
 
-    // 四枚小胶囊特性标（电光橙 × 荧光青柠 × 电光紫）
+    // 五枚小胶囊特性标
     let pills = [
         ("calendar", "离线万年历", rgba(236, 78, 22)),
         ("chart.line.uptrend.xyaxis", "美股 S&P 500", rgba(196, 116, 8)),
         ("sparkles", "Blender 3D 占卦", rgba(104, 78, 226)),
-        ("video.fill", "AI 真人分步休息", rgba(42, 142, 52))
+        ("video.fill", "AI 真人分步休息", rgba(42, 142, 52)),
+        ("moon.stars.fill", "NSDR · 易筋经 · 专注音乐", rgba(28, 118, 214))
     ]
     var px: CGFloat = 92
     let pFont = NSFont(name: "PingFangSC-Medium", size: 19) ?? .systemFont(ofSize: 19, weight: .medium)
@@ -428,5 +429,70 @@ renderFeatureBanner(BannerSpec(
     shots: [
         PlacedShot(path: "\(shotsDir)/rest_dark.png", rect: NSRect(x: 1300, y: 150, width: 540, height: 780), cornerRadius: 22, shadowAlpha: 0.28, borderAlpha: 0.18, isDark: true),
         PlacedShot(path: "\(shotsDir)/rest_light.png", rect: NSRect(x: 810, y: 80, width: 560, height: 860), cornerRadius: 22, shadowAlpha: 0.22, borderAlpha: 0.10, isDark: false)
+    ]
+))
+
+let cerulean = rgba(28, 118, 214)
+
+// 5. 午休 NSDR · 非睡眠深度休息（真实 nap_light + nap_dark）
+renderFeatureBanner(BannerSpec(
+    outputPath: "\(projectRoot)/design/feature-lunch-nap-16x9.png",
+    accentA: cerulean,
+    accentB: violet,
+    badgeIcon: "moon.stars.fill",
+    badgeText: "gofree · 午休 NSDR",
+    title: "20 分钟非睡眠深度休息",
+    subtitle: "528Hz 离线引导音 × 四阶段神经降频恢复",
+    bullets: [
+        FeatureBullet(symbol: "waveform", tint: cerulean, title: "内置 20 分钟 528Hz 引导音", subtitle: "离线 Yoga Nidra 语音与背景音，支持独立静音与调音"),
+        FeatureBullet(symbol: "list.bullet.indent", tint: violet, title: "四阶段科学修复节律", subtitle: "靠椅戴耳机 → 神经降频 → 全身扫描 → 轻柔无昏沉唤醒"),
+        FeatureBullet(symbol: "cube.transparent.fill", tint: indigo, title: "Blender 3D 静心舞台", subtitle: "横向双栏工作台布局，3D 场景支持 360° 拖拽旋转"),
+        FeatureBullet(symbol: "bell.badge.fill", tint: jade, title: "每日定时提醒与免打扰联动", subtitle: "支持 12:00–13:30 预设提醒，午休中自动静默工位弹窗")
+    ],
+    shots: [
+        PlacedShot(path: "\(shotsDir)/nap_dark.png", rect: NSRect(x: 1015, y: 455, width: 835, height: 525), cornerRadius: 18, shadowAlpha: 0.28, borderAlpha: 0.16, isDark: true),
+        PlacedShot(path: "\(shotsDir)/nap_light.png", rect: NSRect(x: 795, y: 78, width: 855, height: 535), cornerRadius: 18, shadowAlpha: 0.22, borderAlpha: 0.10, isDark: false)
+    ]
+))
+
+// 6. 古法易筋经十二式跟练（真实 yjj_light + yjj_dark）
+renderFeatureBanner(BannerSpec(
+    outputPath: "\(projectRoot)/design/feature-yijinjing-16x9.png",
+    accentA: crimson,
+    accentB: amber,
+    badgeIcon: "figure.martial.arts",
+    badgeText: "gofree · 易筋经十二式",
+    title: "古法易筋经十二式跟练",
+    subtitle: "实拍动图 / 3D 双视角 × 离屏中文语音口令",
+    bullets: [
+        FeatureBullet(symbol: "figure.mind.and.body", tint: crimson, title: "完整十二式功法与久坐调理", subtitle: "韦驮献杵、摘星换斗、九鬼拔马刀至掉尾势全收录"),
+        FeatureBullet(symbol: "cube.fill", tint: indigo, title: "实拍动图 + Blender 3D 双视角", subtitle: "真人动态示范与可 360° 旋转 3D 模型一键无缝切换"),
+        FeatureBullet(symbol: "speaker.wave.2.fill", tint: jade, title: "离屏语音播报 + 4–6 呼吸节拍", subtitle: "换式自动播报动作口令，站远跟练无需紧盯屏幕"),
+        FeatureBullet(symbol: "timer", tint: amber, title: "30 / 60 / 90 秒单式时长可调", subtitle: "支持 6 / 12 / 18 分钟整套自动连练、跳式与每日打卡")
+    ],
+    shots: [
+        PlacedShot(path: "\(shotsDir)/yjj_dark.png", rect: NSRect(x: 1015, y: 455, width: 835, height: 525), cornerRadius: 18, shadowAlpha: 0.28, borderAlpha: 0.16, isDark: true),
+        PlacedShot(path: "\(shotsDir)/yjj_light.png", rect: NSRect(x: 795, y: 78, width: 855, height: 535), cornerRadius: 18, shadowAlpha: 0.22, borderAlpha: 0.10, isDark: false)
+    ]
+))
+
+// 7. 工作专注音乐（真实 music_light + music_dark）
+renderFeatureBanner(BannerSpec(
+    outputPath: "\(projectRoot)/design/feature-focus-music-16x9.png",
+    accentA: violet,
+    accentB: indigo,
+    badgeIcon: "headphones",
+    badgeText: "gofree · 工作专注音乐",
+    title: "离线工作专注音乐",
+    subtitle: "YouTube 链接一键入库 × 纯本地零打扰后台播放",
+    bullets: [
+        FeatureBullet(symbol: "arrow.down.circle.fill", tint: indigo, title: "YouTube 链接一键解析下载", subtitle: "调用本机 yt-dlp + ffmpeg 自动抓取高音质音频与标题"),
+        FeatureBullet(symbol: "folder.badge.plus", tint: jade, title: "多格式本地音频直接导入", subtitle: "支持 m4a / mp3 / flac / wav / aac 等主流无损与压缩格式"),
+        FeatureBullet(symbol: "repeat", tint: violet, title: "三种循环模式与进度精控", subtitle: "列表循环、单曲循环、随机播放，支持进度拖拽与音量记忆"),
+        FeatureBullet(symbol: "menubar.rectangle", tint: amber, title: "菜单栏快捷条 + 独立播放器", subtitle: "主弹窗内一键播停切歌，纯本地播放无广告零流量消耗")
+    ],
+    shots: [
+        PlacedShot(path: "\(shotsDir)/music_dark.png", rect: NSRect(x: 1015, y: 465, width: 835, height: 505), cornerRadius: 18, shadowAlpha: 0.28, borderAlpha: 0.16, isDark: true),
+        PlacedShot(path: "\(shotsDir)/music_light.png", rect: NSRect(x: 795, y: 88, width: 855, height: 515), cornerRadius: 18, shadowAlpha: 0.22, borderAlpha: 0.10, isDark: false)
     ]
 ))
