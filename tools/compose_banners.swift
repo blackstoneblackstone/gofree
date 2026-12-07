@@ -446,7 +446,7 @@ renderFeatureBanner(BannerSpec(
     bullets: [
         FeatureBullet(symbol: "waveform", tint: cerulean, title: "内置 20 分钟 528Hz 引导音", subtitle: "离线 Yoga Nidra 语音与背景音，支持独立静音与调音"),
         FeatureBullet(symbol: "list.bullet.indent", tint: violet, title: "四阶段科学修复节律", subtitle: "靠椅戴耳机 → 神经降频 → 全身扫描 → 轻柔无昏沉唤醒"),
-        FeatureBullet(symbol: "cube.transparent.fill", tint: indigo, title: "Blender 3D 静心舞台", subtitle: "横向双栏工作台布局，3D 场景支持 360° 拖拽旋转"),
+        FeatureBullet(symbol: "video.fill", tint: indigo, title: "4 阶段 AI 真人无缝视频", subtitle: "同一角色实景闭环短片，随 4 阶段进度自动切换演示"),
         FeatureBullet(symbol: "bell.badge.fill", tint: jade, title: "每日定时提醒与免打扰联动", subtitle: "支持 12:00–13:30 预设提醒，午休中自动静默工位弹窗")
     ],
     shots: [

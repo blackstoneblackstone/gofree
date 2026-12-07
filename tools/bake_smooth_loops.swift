@@ -19,7 +19,9 @@ let pingPongClips: Set<String> = [
     "ambient-noise-step2",
     "ambient-noise-step3",
     "restroom-no-phone-step2",
-    "stairwell-or-downstairs-step2"
+    "stairwell-or-downstairs-step2",
+    "nsdr-stage2",
+    "nsdr-stage3"
 ]
 
 let args = Array(CommandLine.arguments.dropFirst())

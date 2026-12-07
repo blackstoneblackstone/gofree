@@ -16,6 +16,10 @@ struct LunchNapStage: Identifiable, Hashable {
         }
         return "\(durationSeconds) 秒"
     }
+
+    var videoResourceName: String {
+        "nsdr-stage\(id)"
+    }
 }
 
 /// 午休状态

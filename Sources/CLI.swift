@@ -601,6 +601,98 @@ enum SelfCheck {
             }
         }
 
+        for stage in LunchNapManager.stages {
+            expect(
+                RestLoopingVideoNSView.resolveVideoURL(for: stage.videoResourceName) != nil,
+                "午休阶段视频缺失：stage[\(stage.id)] -> \(stage.videoResourceName).mp4"
+            )
+        }
+
+        // 小歇 30 秒自动隐藏（默认忙死了）与全量操作记录自检
+        let restTempDir = URL(fileURLWithPath: NSTemporaryDirectory())
+            .appendingPathComponent("gofree-rest-selftest-\(UUID().uuidString)")
+        let restSuiteName = "com.yondu.gofree.rest-selftest.\(UUID().uuidString)"
+        if let restDefaults = UserDefaults(suiteName: restSuiteName) {
+            let restMgr = RestReminderManager(
+                historyDirectory: restTempDir,
+                defaults: restDefaults,
+                managesPopupWindow: false
+            )
+            let t0 = Calendar.current.startOfDay(for: Date()).addingTimeInterval(3600)
+            restMgr.triggerNow(playSound: false, ignoreScreenSharing: true, now: t0)
+            expect(restMgr.popupAutoDismissRemaining == 30, "弹出后自动隐藏倒计时应为 30 秒")
+            expect(restMgr.history.records.isEmpty, "刚弹出尚未操作时不应急于记录")
+
+            restMgr.processTick(now: t0.addingTimeInterval(15))
+            expect(restMgr.popupAutoDismissRemaining == 15, "停留 15 秒后剩余倒计时应为 15 秒")
+            expect(restMgr.history.records.isEmpty, "未满 30 秒不应触发超时记录")
+
+            restMgr.shuffleActivity(now: t0.addingTimeInterval(15))
+            expect(restMgr.popupAutoDismissRemaining == 30, "换一个交互后 30 秒倒计时应重置")
+            expect(restMgr.history.records.first?.action == .shuffled, "换一个应记录为 shuffled")
+            expect(restMgr.history.records.first?.isAutomatic == false, "换一个应为手动记录")
+
+            restMgr.processTick(now: t0.addingTimeInterval(45))
+            expect(restMgr.popupAutoDismissRemaining == nil, "超时 30 秒后应隐藏并清空弹窗倒计时")
+            expect(restMgr.history.records.first?.action == .autoBusy, "30 秒未点击应默认记为超时忙死了")
+            expect(restMgr.history.records.first?.isAutomatic == true, "超时忙死了应标记 isAutomatic")
+            expect(restMgr.busyTodayCount == 1, "今日忙死了次数应为 1")
+
+            let t1 = t0.addingTimeInterval(100)
+            restMgr.triggerNow(playSound: false, ignoreScreenSharing: true, now: t1)
+            restMgr.markBusy(automatic: false, now: t1)
+            expect(restMgr.history.records.first?.action == .busy, "手动点击忙死了应记为 busy")
+            expect(restMgr.history.records.first?.isAutomatic == false, "手动点击忙死了不应标记自动")
+            expect(restMgr.busyTodayCount == 2, "今日忙死了次数应累计为 2")
+
+            let t2 = t0.addingTimeInterval(200)
+            restMgr.triggerNow(playSound: false, ignoreScreenSharing: true, now: t2)
+            restMgr.snooze(minutes: 10, now: t2)
+            expect(restMgr.popupAutoDismissRemaining == nil, "点击 10 分后应取消自动隐藏倒计时")
+            expect(restMgr.history.records.first?.action == .snoozed, "点击 10 分后应记为 snoozed")
+
+            let t3 = t0.addingTimeInterval(300)
+            restMgr.triggerNow(playSound: false, ignoreScreenSharing: true, now: t3)
+            restMgr.startBreak(RestActivity.atDeskItems[0], now: t3)
+            expect(restMgr.popupAutoDismissRemaining == nil, "开始休息后应取消自动隐藏倒计时")
+            expect(restMgr.history.records.first?.action == .started, "开始休息应记为 started")
+
+            restMgr.previewAdvanceElapsed(seconds: 20)
+            restMgr.finishBreak(autoDismissPopup: false, early: true, now: t3.addingTimeInterval(20))
+            expect(restMgr.history.records.first?.action == .completedEarly, "提前完成应记为 completedEarly")
+            expect(restMgr.history.records.first?.elapsedSeconds == 20, "提前完成应记录已休息 20 秒")
+            expect(restMgr.completedTodayCount == 1, "今日已完成休息次数应为 1")
+
+            let countBeforeDismissAfterDone = restMgr.history.records.count
+            restMgr.dismissReminder(now: t3.addingTimeInterval(22))
+            expect(restMgr.history.records.count == countBeforeDismissAfterDone, "休息完成后点回到工作不应重复记录关闭")
+
+            let t4 = t0.addingTimeInterval(400)
+            restMgr.triggerNow(playSound: false, ignoreScreenSharing: true, now: t4)
+            restMgr.dismissReminder(now: t4)
+            expect(restMgr.history.records.first?.action == .dismissed, "直接点关闭提醒应记为 dismissed")
+
+            let t5 = t0.addingTimeInterval(500)
+            restMgr.startBreak(RestActivity.atDeskItems[0], now: t5)
+            restMgr.previewAdvanceElapsed(seconds: 12)
+            restMgr.cancelBreak(now: t5.addingTimeInterval(12))
+            expect(restMgr.history.records.first?.action == .cancelled, "中断休息应记为 cancelled")
+            expect(restMgr.history.records.first?.elapsedSeconds == 12, "取消休息应记录已进行 12 秒")
+
+            let reloadedRestHistory = RestHistoryStore(directory: restTempDir)
+            expect(
+                reloadedRestHistory.records.count == restMgr.history.records.count,
+                "小歇记录应完整持久化到磁盘并可重新加载"
+            )
+            expect(
+                reloadedRestHistory.records.first?.action == .cancelled
+                    && reloadedRestHistory.records.last?.action == .shuffled,
+                "持久化读取后的记录顺序与动作类型应一致"
+            )
+            restDefaults.removePersistentDomain(forName: restSuiteName)
+        }
+        try? FileManager.default.removeItem(at: restTempDir)
+
         print("自检完成：\(checks) 项检查，\(failures.count) 项失败")
         for failure in failures {
             print("✗ \(failure)")
@@ -884,7 +976,7 @@ enum Preview {
             let chosen = RestActivity.allItems.first(where: { $0.id == previewRestID })
                 ?? (previewRestID == RestActivity.afternoonEmergency.id ? RestActivity.afternoonEmergency : RestActivity.atDeskItems[0])
             if previewsRestActive {
-                manager.startBreak(chosen)
+                manager.startBreak(chosen, record: false)
                 // 模拟已进行 45 秒（处于第 2 步进行中）
                 manager.previewAdvanceElapsed(seconds: 45)
             } else {

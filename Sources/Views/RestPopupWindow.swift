@@ -7,6 +7,7 @@ enum RestPopupWindow {
 
     private static var panel: NSPanel?
     private static let width: CGFloat = 352
+    private static var visibilityToken: Int = 0
 
     static var isVisible: Bool {
         panel?.isVisible == true
@@ -17,8 +18,10 @@ enum RestPopupWindow {
     }
 
     static func show(manager: RestReminderManager) {
+        visibilityToken &+= 1
         if let panel {
             reposition(panel)
+            panel.alphaValue = 1
             panel.orderFrontRegardless()
             return
         }
@@ -64,12 +67,15 @@ enum RestPopupWindow {
 
     static func hide() {
         guard let panel, panel.isVisible else { return }
+        visibilityToken &+= 1
+        let token = visibilityToken
         NSAnimationContext.runAnimationGroup({ ctx in
             ctx.duration = 0.16
             ctx.timingFunction = CAMediaTimingFunction(name: .easeIn)
             panel.animator().alphaValue = 0
         }, completionHandler: {
             Task { @MainActor in
+                guard token == visibilityToken else { return }
                 panel.orderOut(nil)
                 panel.alphaValue = 1
             }
@@ -127,7 +133,10 @@ struct RestPopupView: View {
                 activity: activity,
                 stepIndex: displayedStepIndex,
                 height: 206,
-                onSelectStep: manager.activeSession == nil ? { previewStepIndex = $0 } : nil
+                onSelectStep: manager.activeSession == nil ? {
+                    previewStepIndex = $0
+                    manager.notePopupInteraction()
+                } : nil
             )
 
             if let session = manager.activeSession {
@@ -196,7 +205,26 @@ struct RestPopupView: View {
 
             Spacer(minLength: 4)
 
+            if manager.activeSession == nil, let remaining = manager.popupAutoDismissRemaining {
+                HStack(spacing: 3) {
+                    Image(systemName: "clock")
+                        .font(.system(size: 8.5, weight: .semibold))
+                    Text("\(remaining)s")
+                        .font(.system(size: 9.5, weight: .semibold, design: .rounded))
+                        .monospacedDigit()
+                }
+                .foregroundStyle(Theme.textTertiary)
+                .padding(.horizontal, 6)
+                .padding(.vertical, 3)
+                .background {
+                    Capsule(style: .continuous)
+                        .fill(Theme.innerFill)
+                }
+                .help("30 秒未操作将自动隐藏，默认记为「忙死了」")
+            }
+
             Button {
+                manager.notePopupInteraction()
                 RestWindow.open()
             } label: {
                 Image(systemName: "list.bullet.rectangle")
@@ -299,6 +327,7 @@ struct RestPopupView: View {
                     .contentShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
                     .onTapGesture {
                         previewStepIndex = idx
+                        manager.notePopupInteraction()
                     }
                     .pointerCursor()
                 }
@@ -308,15 +337,16 @@ struct RestPopupView: View {
                 afternoonCallout
             }
 
-            HStack(spacing: 6) {
+            HStack(spacing: 5) {
                 Button {
                     manager.startBreak(activity)
                 } label: {
                     HStack(spacing: 4) {
                         Image(systemName: "play.fill")
-                            .font(.system(size: 9.5))
+                            .font(.system(size: 9))
                         Text("开始休息 \(activity.durationLabel)")
-                            .font(.system(size: 11.5, weight: .semibold))
+                            .font(.system(size: 11, weight: .semibold))
+                            .lineLimit(1)
                     }
                     .foregroundStyle(Color.white)
                     .frame(maxWidth: .infinity)
@@ -329,12 +359,16 @@ struct RestPopupView: View {
                 .buttonStyle(.plain)
                 .pointerCursor()
 
-                secondaryButton(title: "换一个", icon: "arrow.triangle.2.circlepath") {
+                secondaryButton(title: "换一个", icon: "arrow.triangle.2.circlepath", help: "换一个休息建议") {
                     manager.shuffleActivity()
                 }
 
-                secondaryButton(title: "10分后", icon: "clock") {
+                secondaryButton(title: "10分后", icon: "clock", help: "10 分钟后再提醒") {
                     manager.snooze(minutes: 10)
+                }
+
+                secondaryButton(title: "忙死了", icon: "forward.end", help: "现在很忙，跳过这一次") {
+                    manager.markBusy(automatic: false)
                 }
             }
             .padding(.top, 2)
@@ -526,7 +560,7 @@ struct RestPopupView: View {
                     .pointerCursor()
                 } else {
                     Button {
-                        manager.finishBreak(autoDismissPopup: false)
+                        manager.finishBreak(autoDismissPopup: false, early: true)
                         RestPopupWindow.hide()
                     } label: {
                         Text("提前完成")
@@ -551,18 +585,20 @@ struct RestPopupView: View {
         }
     }
 
-    private func secondaryButton(title: String, icon: String?, action: @escaping () -> Void) -> some View {
+    private func secondaryButton(title: String, icon: String?, help: String? = nil, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            HStack(spacing: 3) {
+            HStack(spacing: 2.5) {
                 if let icon {
                     Image(systemName: icon)
-                        .font(.system(size: 10))
+                        .font(.system(size: 9.5))
                 }
                 Text(title)
-                    .font(.system(size: 11, weight: .medium))
+                    .font(.system(size: 10.5, weight: .medium))
+                    .lineLimit(1)
             }
+            .fixedSize(horizontal: true, vertical: false)
             .foregroundStyle(Theme.textSecondary)
-            .padding(.horizontal, 10)
+            .padding(.horizontal, 7.5)
             .frame(height: 30)
             .background {
                 RoundedRectangle(cornerRadius: 8, style: .continuous)
@@ -575,5 +611,6 @@ struct RestPopupView: View {
         }
         .buttonStyle(.plain)
         .pointerCursor()
+        .help(help ?? title)
     }
 }

@@ -2,32 +2,90 @@ import AppKit
 import AVFoundation
 import SwiftUI
 
-/// 「歇一下」分步真人视频演示舞台：
-/// 每个休息步骤对应一段独立循环短片，默认静音播放，右上角可随时切换环境音，窗口收起时自动暂停零耗电。
+struct RestVideoStageItem: Identifiable {
+    let id: Int
+    let title: String
+    let durationLabel: String
+    let resourceName: String
+}
+
+/// 分步/分阶段真人视频演示舞台：
+/// 支持「歇一下」分步与「午休 NSDR」分阶段共用，无缝循环播放，窗口收起时自动暂停零耗电。
 struct RestStepVideoView: View {
-    let activity: RestActivity
+    let items: [RestVideoStageItem]
     let stepIndex: Int
+    let tint: Color
+    let icon: String
+    var unitLabel: String = "步"
+    var fallbackCue: String = ""
+    var showsMuteToggle: Bool = true
     var height: CGFloat = 206
     var onSelectStep: ((Int) -> Void)? = nil
 
     @AppStorage("restVideoMuted") private var isMuted: Bool = true
 
-    private var clampedStepIndex: Int {
-        guard !activity.steps.isEmpty else { return 0 }
-        return min(max(0, stepIndex), activity.steps.count - 1)
+    init(
+        activity: RestActivity,
+        stepIndex: Int,
+        height: CGFloat = 206,
+        onSelectStep: ((Int) -> Void)? = nil
+    ) {
+        self.items = activity.steps.enumerated().map { idx, step in
+            RestVideoStageItem(
+                id: step.id,
+                title: step.title,
+                durationLabel: step.durationLabel,
+                resourceName: activity.videoResourceName(forStepIndex: idx)
+            )
+        }
+        self.stepIndex = stepIndex
+        self.tint = activity.category.tint
+        self.icon = activity.icon
+        self.unitLabel = "步"
+        self.fallbackCue = activity.visualCue
+        self.showsMuteToggle = true
+        self.height = height
+        self.onSelectStep = onSelectStep
     }
 
-    private var currentStep: RestStep? {
-        guard !activity.steps.isEmpty else { return nil }
-        return activity.steps[clampedStepIndex]
+    init(
+        items: [RestVideoStageItem],
+        stepIndex: Int,
+        tint: Color,
+        icon: String,
+        unitLabel: String = "阶段",
+        fallbackCue: String = "",
+        showsMuteToggle: Bool = false,
+        height: CGFloat = 222,
+        onSelectStep: ((Int) -> Void)? = nil
+    ) {
+        self.items = items
+        self.stepIndex = stepIndex
+        self.tint = tint
+        self.icon = icon
+        self.unitLabel = unitLabel
+        self.fallbackCue = fallbackCue
+        self.showsMuteToggle = showsMuteToggle
+        self.height = height
+        self.onSelectStep = onSelectStep
+    }
+
+    private var clampedStepIndex: Int {
+        guard !items.isEmpty else { return 0 }
+        return min(max(0, stepIndex), items.count - 1)
+    }
+
+    private var currentItem: RestVideoStageItem? {
+        guard !items.isEmpty else { return nil }
+        return items[clampedStepIndex]
     }
 
     private var resourceName: String {
-        activity.videoResourceName(forStepIndex: clampedStepIndex)
+        currentItem?.resourceName ?? ""
     }
 
-    private var tint: Color {
-        activity.category.tint
+    private var effectiveMuted: Bool {
+        showsMuteToggle ? isMuted : true
     }
 
     var body: some View {
@@ -54,17 +112,19 @@ struct RestStepVideoView: View {
 
                 RestLoopingVideoRepresentable(
                     resourceName: resourceName,
-                    isMuted: isMuted
+                    isMuted: effectiveMuted
                 )
 
-                // 顶部轻透浮层：左侧步骤指示/切换胶囊，右侧静音开关按钮
+                // 顶部轻透浮层：左侧步骤/阶段指示切换胶囊，右侧可选静音开关按钮
                 VStack {
                     HStack(spacing: 6) {
                         stepSwitcherPill
 
                         Spacer(minLength: 6)
 
-                        muteToggleButton
+                        if showsMuteToggle {
+                            muteToggleButton
+                        }
                     }
                     .padding(8)
 
@@ -74,9 +134,9 @@ struct RestStepVideoView: View {
             .frame(height: max(136, height - 30))
             .clipped()
 
-            // 底部当前步骤动作提示条
+            // 底部当前步骤/阶段动作提示条
             HStack(spacing: 5) {
-                Image(systemName: activity.icon)
+                Image(systemName: icon)
                     .font(.system(size: 10, weight: .semibold))
                     .foregroundStyle(tint)
                 Text(bottomCaptionText)
@@ -101,22 +161,23 @@ struct RestStepVideoView: View {
     }
 
     private var bottomCaptionText: String {
-        if let step = currentStep {
-            return "步骤 \(step.id)：\(step.title) · \(step.durationLabel)"
+        if let item = currentItem {
+            let prefix = unitLabel == "步" ? "步骤" : unitLabel
+            return "\(prefix) \(item.id)：\(item.title) · \(item.durationLabel)"
         }
-        return activity.visualCue
+        return fallbackCue
     }
 
     @ViewBuilder
     private var stepSwitcherPill: some View {
-        if activity.steps.count > 1 {
+        if items.count > 1 {
             HStack(spacing: 3) {
-                ForEach(Array(activity.steps.enumerated()), id: \.element.id) { idx, step in
+                ForEach(Array(items.enumerated()), id: \.element.id) { idx, item in
                     let active = idx == clampedStepIndex
                     Button {
                         onSelectStep?(idx)
                     } label: {
-                        Text(active ? "第\(step.id)步" : "\(step.id)")
+                        Text(active ? "第\(item.id)\(unitLabel)" : "\(item.id)")
                             .font(.system(size: 9.5, weight: active ? .bold : .semibold, design: .rounded))
                             .foregroundStyle(active ? Color.white : Color.white.opacity(0.82))
                             .padding(.horizontal, active ? 7 : 5.5)

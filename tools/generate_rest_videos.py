@@ -83,6 +83,11 @@ STEP_JOBS = [
     ("stairwell-or-downstairs-step1", "Holding a small kraft paper parcel envelope, she steps lightly out of glass office doors into a quiet, bright sunlit modern stairwell landing, enjoying the change of space."),
     ("stairwell-or-downstairs-step2", "Outdoors on a sunny green office courtyard terrace with a gentle breeze moving her wispy bangs and wavy hair, she raises both arms overhead in a big, joyful stretch in warm sunlight."),
     ("stairwell-or-downstairs-step3", "Walking leisurely back into the bright modern office workspace after fresh air, she takes a light breath with relaxed shoulders and a sweet radiant dimpled smile."),
+    # 8. Lunch Nap NSDR (4 stages)
+    ("nsdr-stage1", "In a quiet, warm sunlit lounge corner of a modern office with soft sheer curtains, she reclines comfortably back into a plush ergonomic lounge chair, gently placing sleek cream-white over-ear headphones over her ears and softly closing her eyes."),
+    ("nsdr-stage2", "Reclining comfortably in an ergonomic lounge chair wearing cream-white over-ear headphones in soft golden midday light, her eyes are peacefully closed, brow and jaw relaxed, taking a slow soothing deep breath as her shoulders gently sink."),
+    ("nsdr-stage3", "Serene medium shot of her resting deeply reclined in a cozy armchair with a soft cream knit throw blanket over her lap, wearing cream-white over-ear headphones, eyes gently closed in tranquil Yoga Nidra stillness under warm filtered light."),
+    ("nsdr-stage4", "Waking gently and refreshed from her midday rest in warm sunlight, resting her cream-white headphones around her neck, she opens her sparkling round doe eyes without grogginess, stretches her shoulders lightly, and smiles sweetly with deep cheek dimples."),
 ]
 
 

@@ -312,17 +312,181 @@ struct ActiveRestSession: Equatable {
     }
 }
 
+/// 小歇弹窗及休息操作类型
+enum RestAction: String, Codable, CaseIterable {
+    case started
+    case completed
+    case completedEarly
+    case cancelled
+    case snoozed
+    case busy
+    case autoBusy
+    case shuffled
+    case dismissed
+
+    var label: String {
+        switch self {
+        case .started: return "开始休息"
+        case .completed: return "完成休息"
+        case .completedEarly: return "提前完成"
+        case .cancelled: return "取消休息"
+        case .snoozed: return "稍后提醒"
+        case .busy: return "忙死了"
+        case .autoBusy: return "超时忙死了"
+        case .shuffled: return "换一个"
+        case .dismissed: return "关闭提醒"
+        }
+    }
+
+    var icon: String {
+        switch self {
+        case .started: return "play.fill"
+        case .completed, .completedEarly: return "checkmark.circle.fill"
+        case .cancelled: return "xmark.circle"
+        case .snoozed: return "clock"
+        case .busy, .autoBusy: return "forward.end"
+        case .shuffled: return "arrow.triangle.2.circlepath"
+        case .dismissed: return "xmark"
+        }
+    }
+
+    var tint: Color {
+        switch self {
+        case .started: return Theme.accent
+        case .completed, .completedEarly: return Theme.jieqi
+        case .cancelled, .dismissed: return Theme.textTertiary
+        case .snoozed: return Theme.work
+        case .busy, .autoBusy: return Theme.earnings
+        case .shuffled: return Theme.textSecondary
+        }
+    }
+
+    var isBusy: Bool {
+        self == .busy || self == .autoBusy
+    }
+}
+
+/// 单条小歇交互与超时记录
+struct RestRecord: Identifiable, Codable, Equatable {
+    let id: UUID
+    let timestamp: Date
+    let action: RestAction
+    let activityID: String
+    let activityTitle: String
+    let category: RestCategory
+    let isAutomatic: Bool
+    let elapsedSeconds: Int?
+    let note: String?
+}
+
+/// 小歇记录持久化：写入 `~/Library/Application Support/gofree/rest_history.json`
+@MainActor
+@Observable
+final class RestHistoryStore {
+    static let shared = RestHistoryStore(directory: AppPaths.supportDirectory)
+
+    private(set) var records: [RestRecord] = []
+
+    private let storeURL: URL
+    private let limit = 500
+
+    init(directory: URL = AppPaths.supportDirectory) {
+        try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        storeURL = directory.appendingPathComponent("rest_history.json")
+        load()
+    }
+
+    @discardableResult
+    func append(
+        action: RestAction,
+        activity: RestActivity,
+        isAutomatic: Bool = false,
+        elapsedSeconds: Int? = nil,
+        note: String? = nil,
+        at date: Date = Date()
+    ) -> RestRecord {
+        let record = RestRecord(
+            id: UUID(),
+            timestamp: date,
+            action: action,
+            activityID: activity.id,
+            activityTitle: activity.title,
+            category: activity.category,
+            isAutomatic: isAutomatic,
+            elapsedSeconds: elapsedSeconds,
+            note: note
+        )
+        records.insert(record, at: 0)
+        if records.count > limit {
+            records.removeLast(records.count - limit)
+        }
+        save()
+        return record
+    }
+
+    func clear() {
+        records.removeAll()
+        save()
+    }
+
+    var todayRecords: [RestRecord] {
+        let calendar = Calendar.current
+        return records.filter { calendar.isDateInToday($0.timestamp) }
+    }
+
+    var todayBusyCount: Int {
+        todayRecords.filter { $0.action.isBusy }.count
+    }
+
+    var todayAutoBusyCount: Int {
+        todayRecords.filter { $0.action == .autoBusy }.count
+    }
+
+    var todayCompletedCount: Int {
+        todayRecords.filter { $0.action == .completed || $0.action == .completedEarly }.count
+    }
+
+    var todaySnoozedCount: Int {
+        todayRecords.filter { $0.action == .snoozed }.count
+    }
+
+    private struct Storage: Codable {
+        var records: [RestRecord]
+    }
+
+    private func load() {
+        guard let data = try? Data(contentsOf: storeURL) else { return }
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        guard let storage = try? decoder.decode(Storage.self, from: data) else { return }
+        records = storage.records
+    }
+
+    private func save() {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        encoder.dateEncodingStrategy = .iso8601
+        guard let data = try? encoder.encode(Storage(records: records)) else { return }
+        try? data.write(to: storeURL, options: .atomic)
+    }
+}
+
 /// 定时休息提醒管理器
 @MainActor
 @Observable
 final class RestReminderManager {
 
     static let shared = RestReminderManager()
+    static let popupAutoDismissSeconds: Int = 30
+
+    let history: RestHistoryStore
 
     /// 下一次触发时间（启用且未暂停时有效）
     private(set) var nextFireDate: Date?
     /// 距离下次提醒剩余秒数
     private(set) var secondsUntilNext: Int = 0
+    /// 弹窗无操作自动隐藏倒计时剩余秒数（仅建议态弹窗期间非空）
+    private(set) var popupAutoDismissRemaining: Int?
     /// 是否手动暂停
     private(set) var isPaused: Bool = false
     /// 当前推荐/展示的休息项目
@@ -336,6 +500,8 @@ final class RestReminderManager {
     /// 静默原因（如「屏幕镜像投屏中」「会议共享屏幕中」）
     private(set) var castingReason: String?
 
+    var busyTodayCount: Int { history.todayBusyCount }
+
     private var ticker: Timer?
     private var wakeObserver: NSObjectProtocol?
     private var cycleIndex: Int = 0
@@ -343,21 +509,33 @@ final class RestReminderManager {
     private var lastLeaveDeskIndex: Int = -1
     private var castCheckCounter: Int = 0
     private var started = false
+    private var popupAutoDismissDeadline: Date?
+    private let managesPopupWindow: Bool
 
     private enum DefaultsKey {
         static let completedDate = "restCompletedDate"
         static let completedCount = "restCompletedCount"
     }
 
-    private let defaults: UserDefaults = {
-        if let suite = ProcessInfo.processInfo.environment["GOFREE_DEFAULTS_SUITE"], !suite.isEmpty,
-           let scoped = UserDefaults(suiteName: suite) {
-            return scoped
-        }
-        return .standard
-    }()
+    private let defaults: UserDefaults
 
-    private init() {
+    init(
+        historyDirectory: URL = AppPaths.supportDirectory,
+        defaults: UserDefaults? = nil,
+        managesPopupWindow: Bool = true
+    ) {
+        self.history = (historyDirectory == AppPaths.supportDirectory)
+            ? RestHistoryStore.shared
+            : RestHistoryStore(directory: historyDirectory)
+        if let defaults {
+            self.defaults = defaults
+        } else if let suite = ProcessInfo.processInfo.environment["GOFREE_DEFAULTS_SUITE"], !suite.isEmpty,
+                  let scoped = UserDefaults(suiteName: suite) {
+            self.defaults = scoped
+        } else {
+            self.defaults = .standard
+        }
+        self.managesPopupWindow = managesPopupWindow
         loadTodayCount()
     }
 
@@ -421,14 +599,19 @@ final class RestReminderManager {
 
     /// 立即弹出休息提醒浮窗
     /// - Parameter ignoreScreenSharing: 手动点击测试/「歇一下」时传 true；定时自动触发传 false（投屏时自动静默）
-    func triggerNow(activity: RestActivity? = nil, playSound: Bool = true, ignoreScreenSharing: Bool = true) {
+    func triggerNow(
+        activity: RestActivity? = nil,
+        playSound: Bool = true,
+        ignoreScreenSharing: Bool = true,
+        now: Date = Date()
+    ) {
         if !ignoreScreenSharing, AppSettings.shared.restSuppressWhenCasting {
             let status = ScreenSharingDetector.currentStatus()
             isSuppressedByCasting = status.isCasting
             castingReason = status.reason
             if status.isCasting {
                 // 投屏中不弹出，5 分钟后再静默重试
-                nextFireDate = Date().addingTimeInterval(300)
+                nextFireDate = now.addingTimeInterval(300)
                 secondsUntilNext = 300
                 return
             }
@@ -440,14 +623,23 @@ final class RestReminderManager {
             currentActivity = nextScheduledActivity()
         }
         activeSession = nil
-        if playSound, AppSettings.shared.restSoundEnabled {
-            playGentleSound(named: "Glass")
+        startPopupAutoDismissCountdown(now: now)
+        if managesPopupWindow {
+            if playSound, AppSettings.shared.restSoundEnabled {
+                playGentleSound(named: "Glass")
+            }
+            RestPopupWindow.show(manager: self)
         }
-        RestPopupWindow.show(manager: self)
+    }
+
+    /// 弹窗内发生浏览/切换步骤等交互时重置 30 秒无操作倒计时
+    func notePopupInteraction(now: Date = Date()) {
+        guard popupAutoDismissDeadline != nil, activeSession == nil else { return }
+        startPopupAutoDismissCountdown(now: now)
     }
 
     /// 换一个建议（可选指定分类，不指定则切换另一个）
-    func shuffleActivity(category: RestCategory? = nil) {
+    func shuffleActivity(category: RestCategory? = nil, now: Date = Date()) {
         let targetCategory: RestCategory
         if let category {
             targetCategory = category
@@ -464,7 +656,15 @@ final class RestReminderManager {
         let candidates = pool.filter { $0.id != currentActivity.id }
         if let picked = candidates.randomElement() ?? pool.first {
             currentActivity = picked
+            history.append(
+                action: .shuffled,
+                activity: picked,
+                isAutomatic: false,
+                note: "换为：\(picked.title)",
+                at: now
+            )
         }
+        notePopupInteraction(now: now)
     }
 
     /// 切换到另一个分类的建议
@@ -473,24 +673,76 @@ final class RestReminderManager {
     }
 
     /// 稍后提醒（默认 10 分钟）
-    func snooze(minutes: Int = 10) {
+    func snooze(minutes: Int = 10, now: Date = Date()) {
+        cancelPopupAutoDismissCountdown()
         activeSession = nil
         isPaused = false
-        let seconds = max(1, minutes) * 60
-        nextFireDate = Date().addingTimeInterval(TimeInterval(seconds))
+        let mins = max(1, minutes)
+        let seconds = mins * 60
+        nextFireDate = now.addingTimeInterval(TimeInterval(seconds))
         secondsUntilNext = seconds
-        RestPopupWindow.hide()
+        history.append(
+            action: .snoozed,
+            activity: currentActivity,
+            isAutomatic: false,
+            note: "\(mins) 分钟后再提醒",
+            at: now
+        )
+        if managesPopupWindow {
+            RestPopupWindow.hide()
+        }
+    }
+
+    /// 记为「忙死了」（手动点击或 30 秒无操作自动超时）并隐藏弹窗
+    func markBusy(automatic: Bool = false, now: Date = Date()) {
+        cancelPopupAutoDismissCountdown()
+        activeSession = nil
+        history.append(
+            action: automatic ? .autoBusy : .busy,
+            activity: currentActivity,
+            isAutomatic: automatic,
+            note: automatic
+                ? "停留 \(Self.popupAutoDismissSeconds) 秒未点击，自动隐藏并记为忙死了"
+                : "手动点击忙死了",
+            at: now
+        )
+        if managesPopupWindow {
+            RestPopupWindow.hide()
+        }
+        reschedule()
     }
 
     /// 关闭当前提醒并开始下一轮计时
-    func dismissReminder() {
+    func dismissReminder(now: Date = Date()) {
+        cancelPopupAutoDismissCountdown()
+        if let session = activeSession, !session.isCompleted {
+            history.append(
+                action: .cancelled,
+                activity: session.activity,
+                isAutomatic: false,
+                elapsedSeconds: session.elapsedSeconds,
+                note: "关闭弹窗中断休息",
+                at: now
+            )
+        } else if activeSession == nil {
+            history.append(
+                action: .dismissed,
+                activity: currentActivity,
+                isAutomatic: false,
+                note: "关闭提醒弹窗",
+                at: now
+            )
+        }
         activeSession = nil
-        RestPopupWindow.hide()
+        if managesPopupWindow {
+            RestPopupWindow.hide()
+        }
         reschedule()
     }
 
     /// 开始某项休息的倒计时
-    func startBreak(_ activity: RestActivity) {
+    func startBreak(_ activity: RestActivity, record: Bool = true, now: Date = Date()) {
+        cancelPopupAutoDismissCountdown()
         currentActivity = activity
         activeSession = ActiveRestSession(
             activity: activity,
@@ -500,23 +752,44 @@ final class RestReminderManager {
         )
         // 休息期间暂停下一轮提醒计时，避免重叠
         nextFireDate = nil
+        if record {
+            history.append(
+                action: .started,
+                activity: activity,
+                isAutomatic: false,
+                note: "开始休息 \(activity.durationLabel)",
+                at: now
+            )
+        }
     }
 
     /// 手动结束或自动完成当前休息
-    func finishBreak(autoDismissPopup: Bool = false) {
+    func finishBreak(autoDismissPopup: Bool = false, early: Bool = false, now: Date = Date()) {
+        cancelPopupAutoDismissCountdown()
         guard var session = activeSession else { return }
         if !session.isCompleted {
+            let elapsed = early ? session.elapsedSeconds : session.totalSeconds
             session.remainingSeconds = 0
             session.isCompleted = true
             activeSession = session
             incrementTodayCount()
-            if AppSettings.shared.restSoundEnabled {
+            history.append(
+                action: early ? .completedEarly : .completed,
+                activity: session.activity,
+                isAutomatic: false,
+                elapsedSeconds: elapsed,
+                note: early
+                    ? "提前完成（已休息 \(elapsed) 秒）"
+                    : "完成 \(session.activity.durationLabel) 休息",
+                at: now
+            )
+            if managesPopupWindow, AppSettings.shared.restSoundEnabled {
                 playGentleSound(named: "Tink")
             }
         }
         reschedule()
 
-        if autoDismissPopup {
+        if autoDismissPopup, managesPopupWindow {
             Task { @MainActor in
                 try? await Task.sleep(for: .seconds(2.4))
                 if self.activeSession?.isCompleted == true {
@@ -528,13 +801,25 @@ final class RestReminderManager {
     }
 
     /// 取消当前休息倒计时
-    func cancelBreak() {
+    func cancelBreak(now: Date = Date()) {
+        cancelPopupAutoDismissCountdown()
+        if let session = activeSession, !session.isCompleted {
+            history.append(
+                action: .cancelled,
+                activity: session.activity,
+                isAutomatic: false,
+                elapsedSeconds: session.elapsedSeconds,
+                note: "手动取消（已进行 \(session.elapsedSeconds) 秒）",
+                at: now
+            )
+        }
         activeSession = nil
         reschedule()
     }
 
     /// 预览截图辅助：选择指定休息项
     func previewSelect(_ activity: RestActivity) {
+        cancelPopupAutoDismissCountdown()
         currentActivity = activity
         activeSession = nil
     }
@@ -597,14 +882,31 @@ final class RestReminderManager {
         ticker = timer
     }
 
+    private func startPopupAutoDismissCountdown(now: Date = Date()) {
+        popupAutoDismissDeadline = now.addingTimeInterval(TimeInterval(Self.popupAutoDismissSeconds))
+        popupAutoDismissRemaining = Self.popupAutoDismissSeconds
+    }
+
+    private func cancelPopupAutoDismissCountdown() {
+        popupAutoDismissDeadline = nil
+        popupAutoDismissRemaining = nil
+    }
+
     private func tick() {
+        processTick(now: Date())
+    }
+
+    /// 推进一次调度检查（供定时器与自检调用）
+    func processTick(now: Date = Date()) {
         refreshTodayCountIfNeeded()
 
         // 每 3 秒检查一次投屏/共享屏幕状态，开销极低
-        castCheckCounter += 1
-        if castCheckCounter >= 3 {
-            castCheckCounter = 0
-            refreshCastingStatus()
+        if managesPopupWindow {
+            castCheckCounter += 1
+            if castCheckCounter >= 3 {
+                castCheckCounter = 0
+                refreshCastingStatus()
+            }
         }
 
         // 1. 若正在休息倒计时
@@ -613,12 +915,31 @@ final class RestReminderManager {
                 session.remainingSeconds -= 1
                 activeSession = session
             } else {
-                finishBreak(autoDismissPopup: RestPopupWindow.isVisible)
+                finishBreak(
+                    autoDismissPopup: managesPopupWindow && RestPopupWindow.isVisible,
+                    early: false,
+                    now: now
+                )
             }
             return
         }
 
-        // 2. 正常提醒倒计时
+        // 2. 建议态弹窗停留 30 秒无点击则自动隐藏并默认记为「忙死了」
+        if let deadline = popupAutoDismissDeadline {
+            if managesPopupWindow && !RestPopupWindow.isVisible {
+                cancelPopupAutoDismissCountdown()
+            } else {
+                let remaining = Int(ceil(deadline.timeIntervalSince(now)))
+                if remaining > 0 {
+                    popupAutoDismissRemaining = remaining
+                } else {
+                    markBusy(automatic: true, now: now)
+                }
+                return
+            }
+        }
+
+        // 3. 正常提醒倒计时
         let settings = AppSettings.shared
         guard settings.restReminderEnabled, !isPaused else { return }
 
@@ -637,13 +958,13 @@ final class RestReminderManager {
             return
         }
 
-        let remaining = Int(ceil(target.timeIntervalSinceNow))
+        let remaining = Int(ceil(target.timeIntervalSince(now)))
         if remaining > 0 {
             secondsUntilNext = remaining
         } else {
             secondsUntilNext = 0
             nextFireDate = nil
-            triggerNow(ignoreScreenSharing: false)
+            triggerNow(ignoreScreenSharing: false, now: now)
         }
     }
 

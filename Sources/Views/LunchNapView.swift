@@ -1,12 +1,23 @@
 import AppKit
 import SwiftUI
 
-/// 「午休 NSDR」独立主界面（横向双栏布局）：左栏 3D 场景与 528Hz 引导播放器，右栏倒计时控制与 4 阶段进度，底部单行每日午休提醒
+/// 「午休 NSDR」独立主界面（横向双栏布局）：左栏 4 阶段真人视频舞台与 528Hz 引导播放器，右栏倒计时控制与 4 阶段进度，底部单行每日午休提醒
 struct LunchNapView: View {
     @Bindable var manager: LunchNapManager
+    @State private var previewStageIndex: Int = 0
 
     static let defaultWidth: CGFloat = 760
     static let defaultHeight: CGFloat = 468
+
+    private var displayedStageIndex: Int {
+        if manager.state == .completed {
+            return LunchNapManager.stages.count - 1
+        }
+        if manager.isActive {
+            return manager.currentStageIndex
+        }
+        return min(max(0, previewStageIndex), LunchNapManager.stages.count - 1)
+    }
 
     private let reminderPresets: [(label: String, hour: Int, minute: Int)] = [
         ("12:00", 12, 0),
@@ -20,14 +31,25 @@ struct LunchNapView: View {
             topHeader
 
             HStack(alignment: .top, spacing: 12) {
-                // 左栏：3D 动作舞台 + 引导音频播放器
+                // 左栏：4 阶段真人无缝循环视频舞台 + 引导音频播放器
                 VStack(spacing: 12) {
-                    Rest3DSceneView(
-                        modelID: LunchNapManager.modelID,
+                    RestStepVideoView(
+                        items: LunchNapManager.stages.map {
+                            RestVideoStageItem(
+                                id: $0.id,
+                                title: $0.title,
+                                durationLabel: $0.durationLabel,
+                                resourceName: $0.videoResourceName
+                            )
+                        },
+                        stepIndex: displayedStageIndex,
                         tint: Theme.work,
                         icon: "moon.stars.fill",
-                        visualCue: "戴上耳机闭眼靠椅 · 跟随 20 分钟 NSDR 语音与 528Hz 音乐",
-                        height: 222
+                        unitLabel: "阶段",
+                        fallbackCue: "戴上耳机闭眼靠椅 · 跟随 20 分钟 NSDR 语音与 528Hz 音乐",
+                        showsMuteToggle: false,
+                        height: 222,
+                        onSelectStep: manager.isActive ? nil : { previewStageIndex = $0 }
                     )
 
                     audioPlayerCard
@@ -356,7 +378,8 @@ struct LunchNapView: View {
                 ForEach(Array(LunchNapManager.stages.enumerated()), id: \.element.id) { idx, stage in
                     let isDone = manager.state == .completed || (manager.isActive && idx < manager.currentStageIndex)
                     let isCurrent = manager.isActive && idx == manager.currentStageIndex
-                    let showDetail = isCurrent || (!manager.isActive && idx == 0)
+                    let isPreviewSelected = !manager.isActive && idx == displayedStageIndex
+                    let showDetail = isCurrent || isPreviewSelected
 
                     VStack(alignment: .leading, spacing: 4) {
                         HStack(alignment: .center, spacing: 8) {
@@ -365,7 +388,7 @@ struct LunchNapView: View {
                                     .fill(
                                         isDone
                                             ? Theme.jieqi.opacity(0.18)
-                                            : (isCurrent ? Theme.work : Theme.work.opacity(0.14))
+                                            : ((isCurrent || isPreviewSelected) ? Theme.work : Theme.work.opacity(0.14))
                                     )
                                 if isDone {
                                     Image(systemName: "checkmark")
@@ -374,13 +397,13 @@ struct LunchNapView: View {
                                 } else {
                                     Text("\(stage.id)")
                                         .font(.system(size: 9, weight: .bold, design: .rounded))
-                                        .foregroundStyle(isCurrent ? Color.white : Theme.work)
+                                        .foregroundStyle((isCurrent || isPreviewSelected) ? Color.white : Theme.work)
                                 }
                             }
                             .frame(width: 17, height: 17)
 
                             Text(stage.title)
-                                .font(.system(size: 11, weight: isCurrent ? .bold : .semibold))
+                                .font(.system(size: 11, weight: (isCurrent || isPreviewSelected) ? .bold : .semibold))
                                 .foregroundStyle(isDone ? Theme.textTertiary : Color.primary)
                                 .strikethrough(isDone, color: Theme.textTertiary)
                                 .lineLimit(1)
@@ -388,8 +411,8 @@ struct LunchNapView: View {
                             Spacer(minLength: 4)
 
                             Text(isCurrent ? "还剩 \(manager.formattedStageRemaining)" : stage.durationLabel)
-                                .font(.system(size: 9.5, weight: isCurrent ? .semibold : .medium))
-                                .foregroundStyle(isCurrent ? Theme.work : Theme.textTertiary)
+                                .font(.system(size: 9.5, weight: (isCurrent || isPreviewSelected) ? .semibold : .medium))
+                                .foregroundStyle((isCurrent || isPreviewSelected) ? Theme.work : Theme.textTertiary)
                                 .monospacedDigit()
                         }
 
@@ -421,15 +444,22 @@ struct LunchNapView: View {
                     .padding(.vertical, showDetail ? 6.5 : 5.5)
                     .background {
                         RoundedRectangle(cornerRadius: 8, style: .continuous)
-                            .fill(isCurrent ? Theme.work.opacity(0.10) : Theme.divineInset)
+                            .fill((isCurrent || isPreviewSelected) ? Theme.work.opacity(0.10) : Theme.divineInset)
                     }
                     .overlay {
                         RoundedRectangle(cornerRadius: 8, style: .continuous)
                             .strokeBorder(
-                                isCurrent ? Theme.work.opacity(0.32) : Color.clear,
+                                (isCurrent || isPreviewSelected) ? Theme.work.opacity(0.32) : Color.clear,
                                 lineWidth: 0.9
                             )
                     }
+                    .contentShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    .onTapGesture {
+                        if !manager.isActive {
+                            previewStageIndex = idx
+                        }
+                    }
+                    .pointerCursor()
                 }
             }
         }

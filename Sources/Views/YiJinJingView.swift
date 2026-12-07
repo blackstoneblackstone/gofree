@@ -4,14 +4,15 @@ import SwiftUI
 /// 「易筋经十二式」独立引导主界面：东方静谧画册风（左侧全幅竖屏动图/3D画框，右侧留白排版与十二式目录）
 struct YiJinJingView: View {
     @Bindable var manager: YiJinJingManager
+    @State private var hoveredPostureID: Int?
 
     static let defaultWidth: CGFloat = 900
     static let defaultHeight: CGFloat = 556
 
     private let gridColumns = [
-        GridItem(.flexible(), spacing: 9),
-        GridItem(.flexible(), spacing: 9),
-        GridItem(.flexible(), spacing: 9)
+        GridItem(.flexible(), spacing: 8),
+        GridItem(.flexible(), spacing: 8),
+        GridItem(.flexible(), spacing: 8)
     ]
 
     /// 东方静谧色板：暖宣纸 × 墨炭 × 朱砂印 × 淡竹青（与阳光亚麻实拍棚色调统一）
@@ -48,6 +49,10 @@ struct YiJinJingView: View {
             light: Theme.rgb(181, 75, 52),
             dark: Theme.rgb(220, 116, 92)
         )
+        static let sealOnActive = Theme.dynamic(
+            light: Theme.rgb(236, 126, 98),
+            dark: Theme.rgb(181, 75, 52)
+        )
         static let sage = Theme.dynamic(
             light: Theme.rgb(88, 116, 86),
             dark: Theme.rgb(138, 174, 134)
@@ -56,137 +61,143 @@ struct YiJinJingView: View {
             light: NSColor(srgbRed: 0.16, green: 0.14, blue: 0.11, alpha: 0.09),
             dark: NSColor(srgbRed: 0.94, green: 0.91, blue: 0.85, alpha: 0.11)
         )
+        static let hairlineStrong = Theme.dynamic(
+            light: NSColor(srgbRed: 0.16, green: 0.14, blue: 0.11, alpha: 0.16),
+            dark: NSColor(srgbRed: 0.94, green: 0.91, blue: 0.85, alpha: 0.18)
+        )
     }
 
     var body: some View {
-        HStack(alignment: .top, spacing: 28) {
-            // 左栏：纯净全幅竖屏人物画框（零悬浮遮挡）
+        HStack(spacing: 0) {
+            // 左栏：全幅沉浸式竖屏画布（含顶部安全区与右下悬浮模式切换）
             visualStage
-                .frame(width: 344, height: 508)
+                .frame(width: 364, height: 556)
 
-            // 右栏：无嵌套卡片的呼吸感排版
+            Rectangle()
+                .fill(Palette.hairline)
+                .frame(width: 0.8)
+
+            // 右栏：宣纸跟练台
             VStack(alignment: .leading, spacing: 0) {
                 topUtilityBar
-                    .padding(.bottom, 14)
+                    .padding(.bottom, 10)
 
                 Rectangle()
                     .fill(Palette.hairline)
                     .frame(height: 0.8)
-                    .padding(.bottom, 20)
+                    .padding(.bottom, 14)
 
                 heroPostureSection
-                    .padding(.bottom, 18)
+                    .padding(.bottom, 14)
 
                 transportModule
-                    .padding(.bottom, 22)
 
-                Spacer(minLength: 0)
+                Spacer(minLength: 8)
 
                 posturesIndexSection
             }
-            .frame(maxWidth: .infinity, minHeight: 508, maxHeight: 508, alignment: .topLeading)
+            .padding(.horizontal, 28)
+            .padding(.top, 18)
+            .padding(.bottom, 20)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
-        .padding(24)
         .frame(width: Self.defaultWidth, height: Self.defaultHeight, alignment: .topLeading)
         .background(Palette.canvas)
+        .focusEffectDisabled()
     }
 
-    // MARK: - 左侧全幅竖屏画框
+    // MARK: - 左侧全幅沉浸式视觉舞台
 
-    @ViewBuilder
     private var visualStage: some View {
         let posture = manager.currentPosture
         let gifURL = YiJinJingManager.gifURL(for: posture.modelID)
         let photo = gifURL == nil ? YiJinJingManager.photoImage(for: posture.modelID) : nil
         let showsPhotoMedia = manager.visualMode == .photo && (gifURL != nil || photo != nil)
 
-        if showsPhotoMedia {
-            ZStack(alignment: .bottomLeading) {
-                if let gifURL {
-                    AnimatedGIFView(url: gifURL)
-                        .frame(width: 344, height: 508)
-                } else if let nsImage = photo {
-                    Image(nsImage: nsImage)
-                        .resizable()
-                        .aspectRatio(contentMode: .fill)
-                        .frame(width: 344, height: 508)
+        return ZStack(alignment: .topTrailing) {
+            if showsPhotoMedia {
+                ZStack(alignment: .bottomLeading) {
+                    if let gifURL {
+                        AnimatedGIFView(url: gifURL)
+                            .frame(width: 364, height: 556)
+                    } else if let nsImage = photo {
+                        Image(nsImage: nsImage)
+                            .resizable()
+                            .aspectRatio(contentMode: .fill)
+                            .frame(width: 364, height: 556)
+                    }
+
+                    // 顶部轻柔暗渐层：保证左上角红黄绿交通灯按钮在浅色墙面上依然清晰
+                    VStack(spacing: 0) {
+                        LinearGradient(
+                            colors: [
+                                Color.black.opacity(0.16),
+                                Color.black.opacity(0)
+                            ],
+                            startPoint: .top,
+                            endPoint: .bottom
+                        )
+                        .frame(height: 48)
+                        Spacer()
+                    }
+                    .allowsHitTesting(false)
+
+                    // 底部三段式柔暗渐层，人物主体 100% 无遮挡
+                    LinearGradient(
+                        stops: [
+                            .init(color: Color.black.opacity(0), location: 0),
+                            .init(color: Color.black.opacity(0.20), location: 0.45),
+                            .init(color: Color.black.opacity(0.60), location: 1)
+                        ],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                    .frame(height: 92)
+                    .allowsHitTesting(false)
+
+                    HStack(spacing: 7) {
+                        Circle()
+                            .fill(Color(red: 0.95, green: 0.50, blue: 0.37))
+                            .frame(width: 5.5, height: 5.5)
+                        Text(posture.visualCue)
+                            .font(.system(size: 11.5, weight: .medium))
+                            .foregroundStyle(Color.white.opacity(0.95))
+                            .lineLimit(1)
+                            .shadow(color: .black.opacity(0.28), radius: 2, y: 1)
+
+                        Spacer(minLength: 6)
+
+                        Text("\(posture.indexLabel) / 12")
+                            .font(.system(size: 10.5, weight: .medium, design: .rounded))
+                            .monospacedDigit()
+                            .foregroundStyle(Color.white.opacity(0.72))
+                    }
+                    .padding(.horizontal, 18)
+                    .padding(.bottom, 16)
+                    .allowsHitTesting(false)
                 }
+                .frame(width: 364, height: 556)
+                .clipped()
+            } else {
+                ZStack {
+                    Palette.tileIdle.opacity(0.45)
 
-                // 仅覆盖底部木地板边缘的柔暗渐层，人物主体 100% 无遮挡
-                LinearGradient(
-                    colors: [
-                        Color.black.opacity(0),
-                        Color.black.opacity(0.46)
-                    ],
-                    startPoint: .top,
-                    endPoint: .bottom
-                )
-                .frame(height: 68)
-                .allowsHitTesting(false)
-
-                HStack(spacing: 7) {
-                    Circle()
-                        .fill(Palette.seal)
-                        .frame(width: 5.5, height: 5.5)
-                    Text(posture.visualCue)
-                        .font(.system(size: 11.5, weight: .medium))
-                        .foregroundStyle(Color.white.opacity(0.94))
-                        .lineLimit(1)
-                        .shadow(color: .black.opacity(0.25), radius: 2, y: 1)
+                    Rest3DSceneView(
+                        modelID: posture.modelID,
+                        tint: Palette.seal,
+                        icon: "figure.martial.arts",
+                        visualCue: posture.visualCue,
+                        height: 496,
+                        fitFactor: 2.05
+                    )
+                    .padding(.top, 44)
+                    .padding(.horizontal, 14)
+                    .padding(.bottom, 16)
                 }
-                .padding(.horizontal, 16)
-                .padding(.bottom, 14)
-                .allowsHitTesting(false)
-            }
-            .frame(width: 344, height: 508)
-            .background(Palette.tileIdle)
-            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-            .overlay {
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .strokeBorder(Palette.hairline, lineWidth: 0.8)
-            }
-            .shadow(color: Color.black.opacity(0.07), radius: 12, x: 0, y: 5)
-        } else {
-            Rest3DSceneView(
-                modelID: posture.modelID,
-                tint: Palette.seal,
-                icon: "figure.martial.arts",
-                visualCue: posture.visualCue,
-                height: 508,
-                fitFactor: 2.05
-            )
-            .frame(width: 344, height: 508)
-            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-            .shadow(color: Color.black.opacity(0.06), radius: 10, x: 0, y: 4)
-        }
-    }
-
-    // MARK: - 右上：极简工具条（标题 + 动图/3D切换 + 时长 + 语音）
-
-    private var topUtilityBar: some View {
-        HStack(spacing: 8) {
-            HStack(spacing: 6) {
-                Text("易筋经 · 十二式")
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(Palette.inkSecondary)
-                    .tracking(0.6)
-
-                if manager.completedTodayCount > 0 {
-                    Text("今日 \(manager.completedTodayCount) 遍")
-                        .font(.system(size: 10, weight: .semibold))
-                        .foregroundStyle(Palette.seal)
-                        .padding(.horizontal, 6)
-                        .padding(.vertical, 2)
-                        .background {
-                            Capsule(style: .continuous)
-                                .fill(Palette.seal.opacity(0.12))
-                        }
-                }
+                .frame(width: 364, height: 556)
             }
 
-            Spacer(minLength: 4)
-
-            // 动图 / 3D 分段开关
+            // 右上角悬浮毛玻璃「实拍 / 3D」切换胶囊
             HStack(spacing: 2) {
                 ForEach(YiJinJingVisualMode.allCases) { mode in
                     let selected = manager.visualMode == mode
@@ -197,38 +208,90 @@ struct YiJinJingView: View {
                     } label: {
                         Text(mode == .photo ? "实拍" : "3D")
                             .font(.system(size: 10.5, weight: selected ? .semibold : .medium))
-                            .foregroundStyle(selected ? Palette.ink : Palette.inkMuted)
-                            .padding(.horizontal, 8)
-                            .padding(.vertical, 3.5)
+                            .foregroundStyle(
+                                selected
+                                    ? Color(red: 0.12, green: 0.11, blue: 0.10)
+                                    : Color.white.opacity(0.84)
+                            )
+                            .padding(.horizontal, 9.5)
+                            .frame(height: 22)
                             .background {
                                 Capsule(style: .continuous)
-                                    .fill(selected ? Palette.panel : Color.clear)
-                                    .shadow(color: selected ? .black.opacity(0.06) : .clear, radius: 1.5, y: 0.5)
+                                    .fill(selected ? Color.white.opacity(0.94) : Color.clear)
+                                    .shadow(color: selected ? .black.opacity(0.10) : .clear, radius: 1.5, y: 0.5)
                             }
                     }
                     .buttonStyle(.plain)
                     .pointerCursor()
                 }
             }
-            .padding(2)
+            .padding(2.5)
             .background {
-                Capsule(style: .continuous)
-                    .fill(Palette.tileIdle)
+                ZStack {
+                    Capsule(style: .continuous)
+                        .fill(.ultraThinMaterial)
+                    Capsule(style: .continuous)
+                        .fill(Color.black.opacity(0.16))
+                }
             }
+            .overlay {
+                Capsule(style: .continuous)
+                    .strokeBorder(Color.white.opacity(0.24), lineWidth: 0.6)
+            }
+            .padding(.top, 14)
+            .padding(.trailing, 14)
+        }
+        .frame(width: 364, height: 556)
+    }
+
+    // MARK: - 右上：极简工具条（品牌眉标 + 时长 + 语音）
+
+    private var topUtilityBar: some View {
+        HStack(spacing: 8) {
+            HStack(spacing: 6) {
+                RoundedRectangle(cornerRadius: 1.5, style: .continuous)
+                    .fill(Palette.seal)
+                    .frame(width: 2.5, height: 12)
+
+                Text("易筋经")
+                    .font(.system(size: 13, weight: .semibold, design: .serif))
+                    .foregroundStyle(Palette.ink)
+                    .tracking(0.8)
+
+                Text("十二式")
+                    .font(.system(size: 11.5, weight: .medium))
+                    .foregroundStyle(Palette.inkMuted)
+
+                if manager.completedTodayCount > 0 {
+                    Text("今日 \(manager.completedTodayCount) 遍")
+                        .font(.system(size: 10, weight: .semibold))
+                        .foregroundStyle(Palette.seal)
+                        .padding(.horizontal, 6.5)
+                        .padding(.vertical, 2.5)
+                        .background {
+                            Capsule(style: .continuous)
+                                .fill(Palette.seal.opacity(0.12))
+                        }
+                }
+            }
+
+            Spacer(minLength: 4)
 
             // 每式时长：30s / 60s / 90s
             HStack(spacing: 2) {
                 ForEach(YiJinJingManager.durationOptions, id: \.self) { sec in
                     let selected = manager.secondsPerPosture == sec
                     Button {
-                        manager.secondsPerPosture = sec
+                        withAnimation(.easeInOut(duration: 0.16)) {
+                            manager.secondsPerPosture = sec
+                        }
                     } label: {
                         Text("\(sec)s")
                             .font(.system(size: 10.5, weight: selected ? .semibold : .medium))
                             .monospacedDigit()
                             .foregroundStyle(selected ? Palette.ink : Palette.inkMuted)
-                            .padding(.horizontal, 6.5)
-                            .padding(.vertical, 3.5)
+                            .padding(.horizontal, 7.5)
+                            .frame(height: 22)
                             .background {
                                 Capsule(style: .continuous)
                                     .fill(selected ? Palette.panel : Color.clear)
@@ -240,9 +303,14 @@ struct YiJinJingView: View {
                 }
             }
             .padding(2)
+            .frame(height: 26)
             .background {
                 Capsule(style: .continuous)
-                    .fill(Palette.tileIdle)
+                    .fill(Palette.tileIdle.opacity(0.85))
+            }
+            .overlay {
+                Capsule(style: .continuous)
+                    .strokeBorder(Palette.hairline, lineWidth: 0.6)
             }
 
             // 语音口令图标按钮
@@ -252,10 +320,14 @@ struct YiJinJingView: View {
                 Image(systemName: manager.voiceGuideEnabled ? "speaker.wave.2.fill" : "speaker.slash")
                     .font(.system(size: 10.5, weight: .semibold))
                     .foregroundStyle(manager.voiceGuideEnabled ? Palette.ink : Palette.inkMuted)
-                    .frame(width: 26, height: 24)
+                    .frame(width: 28, height: 26)
                     .background {
                         Capsule(style: .continuous)
-                            .fill(Palette.tileIdle)
+                            .fill(manager.voiceGuideEnabled ? Palette.panel : Palette.tileIdle.opacity(0.85))
+                    }
+                    .overlay {
+                        Capsule(style: .continuous)
+                            .strokeBorder(Palette.hairline, lineWidth: 0.6)
                     }
             }
             .buttonStyle(.plain)
@@ -269,140 +341,196 @@ struct YiJinJingView: View {
     private var heroPostureSection: some View {
         let posture = manager.currentPosture
         return VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 6) {
+            HStack(spacing: 8) {
                 Text("第 \(posture.indexLabel) 式")
-                    .font(.system(size: 11, weight: .semibold))
+                    .font(.system(size: 10.5, weight: .semibold))
                     .monospacedDigit()
                     .foregroundStyle(Palette.seal)
-
-                Text("·")
-                    .font(.system(size: 11, weight: .bold))
-                    .foregroundStyle(Palette.inkMuted)
+                    .padding(.horizontal, 7.5)
+                    .padding(.vertical, 2.5)
+                    .background {
+                        Capsule(style: .continuous)
+                            .fill(Palette.seal.opacity(0.11))
+                    }
 
                 Text(posture.benefit)
-                    .font(.system(size: 11, weight: .medium))
-                    .foregroundStyle(Palette.inkMuted)
+                    .font(.system(size: 11.5, weight: .medium))
+                    .foregroundStyle(Palette.inkSecondary)
             }
 
             Text(posture.name)
-                .font(.system(size: 22, weight: .semibold, design: .serif))
+                .font(.system(size: 26, weight: .semibold, design: .serif))
                 .foregroundStyle(Palette.ink)
+                .tracking(-0.3)
                 .lineLimit(1)
 
             Text(posture.instruction)
                 .font(.system(size: 12))
                 .foregroundStyle(Palette.inkSecondary)
-                .lineSpacing(3.5)
+                .lineSpacing(3.8)
                 .fixedSize(horizontal: false, vertical: true)
-                .frame(minHeight: 54, alignment: .topLeading)
-                .padding(.top, 2)
+                .frame(minHeight: 40, alignment: .topLeading)
         }
     }
 
-    // MARK: - 计时、呼吸节拍与播放控制条
+    // MARK: - 环形倒计时与呼吸中控台
 
     private var transportModule: some View {
         let posture = manager.currentPosture
-        return VStack(spacing: 10) {
-            HStack(spacing: 12) {
-                // 大号等宽计时 + 呼吸节拍
-                VStack(alignment: .leading, spacing: 2) {
-                    if manager.state == .completed {
-                        HStack(spacing: 5) {
-                            Image(systemName: "checkmark.circle.fill")
-                                .font(.system(size: 15))
-                                .foregroundStyle(Palette.sage)
-                            Text("功德圆满")
-                                .font(.system(size: 17, weight: .semibold, design: .serif))
-                                .foregroundStyle(Palette.ink)
-                        }
-                    } else {
-                        Text(manager.formattedPostureRemaining)
-                            .font(.system(size: 24, weight: .semibold, design: .rounded))
-                            .monospacedDigit()
-                            .foregroundStyle(Palette.ink)
-                            .contentTransition(.numericText())
-                    }
+        let canGoNext = manager.currentIndex < YiJinJingManager.postures.count - 1 || manager.isActive
+        let isPrimaryHighlighted = manager.state != .running
 
-                    HStack(spacing: 5) {
-                        Circle()
-                            .fill(manager.isRunning ? (manager.isInhaling ? Palette.seal : Palette.sage) : Palette.inkMuted.opacity(0.5))
-                            .frame(width: 5, height: 5)
-                        Text(manager.isRunning ? "\(manager.breathPhaseLabel) · \(posture.breathCue)" : posture.breathCue)
-                            .font(.system(size: 10.5, weight: manager.isRunning ? .semibold : .regular))
-                            .foregroundStyle(manager.isRunning ? Palette.ink : Palette.inkMuted)
-                            .monospacedDigit()
+        return HStack(spacing: 14) {
+            // 左侧 60×60 环形倒计时表盘
+            ZStack {
+                if manager.isRunning {
+                    Circle()
+                        .stroke((manager.isInhaling ? Palette.seal : Palette.sage).opacity(0.24), lineWidth: 2)
+                        .padding(-4)
+                }
+
+                Circle()
+                    .stroke(Palette.hairlineStrong, lineWidth: 3.5)
+
+                Circle()
+                    .trim(from: 0, to: manager.postureProgress)
+                    .stroke(
+                        manager.state == .completed ? Palette.sage : Palette.seal,
+                        style: StrokeStyle(lineWidth: 3.5, lineCap: .round)
+                    )
+                    .rotationEffect(.degrees(-90))
+                    .animation(.linear(duration: 0.35), value: manager.postureProgress)
+
+                if manager.state == .completed {
+                    Image(systemName: "checkmark")
+                        .font(.system(size: 18, weight: .bold))
+                        .foregroundStyle(Palette.sage)
+                } else {
+                    Text(manager.formattedPostureRemaining)
+                        .font(.system(size: 15.5, weight: .bold, design: .rounded))
+                        .monospacedDigit()
+                        .foregroundStyle(Palette.ink)
+                        .contentTransition(.numericText())
+                }
+            }
+            .frame(width: 60, height: 60)
+
+            // 右侧双行交互区：呼吸引导条 + 播控按钮行
+            VStack(alignment: .leading, spacing: 10) {
+                // 上行：呼吸引导条
+                HStack(spacing: 6) {
+                    if manager.state == .completed {
+                        Image(systemName: "checkmark.circle.fill")
+                            .font(.system(size: 12))
+                            .foregroundStyle(Palette.sage)
+                        Text("功德圆满 · 双手叠丹田静息")
+                            .font(.system(size: 12.5, weight: .semibold))
+                            .foregroundStyle(Palette.ink)
                             .lineLimit(1)
+                    } else if manager.isRunning {
+                        Text(manager.breathPhaseLabel)
+                            .font(.system(size: 10, weight: .semibold))
+                            .monospacedDigit()
+                            .foregroundStyle(Color.white)
+                            .padding(.horizontal, 6.5)
+                            .padding(.vertical, 2)
+                            .background {
+                                Capsule(style: .continuous)
+                                    .fill(manager.isInhaling ? Palette.seal : Palette.sage)
+                            }
+                        Text(posture.breathCue)
+                            .font(.system(size: 12, weight: .medium))
+                            .foregroundStyle(Palette.ink)
+                            .lineLimit(1)
+                    } else {
+                        Circle()
+                            .fill(Palette.sage)
+                            .frame(width: 5.5, height: 5.5)
+                        Text(posture.breathCue)
+                            .font(.system(size: 12, weight: .medium))
+                            .foregroundStyle(Palette.ink)
+                            .lineLimit(1)
+                        Spacer(minLength: 4)
+                        Text("空格跟练")
+                            .font(.system(size: 10, weight: .medium))
+                            .foregroundStyle(Palette.inkMuted)
                     }
                 }
 
-                Spacer(minLength: 4)
+                // 下行：播控按钮行
+                HStack(spacing: 7) {
+                    Button {
+                        manager.toggleStartPause()
+                    } label: {
+                        HStack(spacing: 5.5) {
+                            Image(systemName: primaryButtonIcon)
+                                .font(.system(size: 10, weight: .bold))
+                            Text(primaryButtonTitle)
+                                .font(.system(size: 12, weight: .semibold))
+                        }
+                        .foregroundStyle(isPrimaryHighlighted ? Color.white : Palette.inkOnActive)
+                        .padding(.horizontal, 16)
+                        .frame(height: 32)
+                        .background {
+                            Capsule(style: .continuous)
+                                .fill(isPrimaryHighlighted ? Palette.seal : Palette.ink)
+                        }
+                        .shadow(color: (isPrimaryHighlighted ? Palette.seal : Color.black).opacity(0.18), radius: 4, y: 2)
+                    }
+                    .buttonStyle(.plain)
+                    .pointerCursor()
+                    .keyboardShortcut(.space, modifiers: [])
 
-                // 控制按钮组：上一式 / 主按钮 / 下一式 / 重置
-                HStack(spacing: 6) {
                     Button {
                         manager.previousPosture()
                     } label: {
                         Image(systemName: "chevron.left")
-                            .font(.system(size: 11.5, weight: .semibold))
+                            .font(.system(size: 11, weight: .semibold))
                             .foregroundStyle(manager.currentIndex > 0 ? Palette.ink : Palette.inkMuted.opacity(0.45))
-                            .frame(width: 32, height: 34)
+                            .frame(width: 32, height: 32)
                             .background {
-                                RoundedRectangle(cornerRadius: 9, style: .continuous)
+                                Capsule(style: .continuous)
                                     .fill(Palette.tileIdle)
                             }
                     }
                     .buttonStyle(.plain)
                     .disabled(manager.currentIndex == 0)
                     .pointerCursor()
+                    .keyboardShortcut(.leftArrow, modifiers: [])
                     .help("上一式")
-
-                    Button {
-                        manager.toggleStartPause()
-                    } label: {
-                        HStack(spacing: 6) {
-                            Image(systemName: primaryButtonIcon)
-                                .font(.system(size: 10.5, weight: .bold))
-                            Text(primaryButtonTitle)
-                                .font(.system(size: 12, weight: .semibold))
-                        }
-                        .foregroundStyle(Palette.inkOnActive)
-                        .padding(.horizontal, 16)
-                        .frame(height: 34)
-                        .background {
-                            RoundedRectangle(cornerRadius: 9, style: .continuous)
-                                .fill(Palette.ink)
-                        }
-                    }
-                    .buttonStyle(.plain)
-                    .pointerCursor()
 
                     Button {
                         manager.nextPosture()
                     } label: {
                         Image(systemName: "chevron.right")
-                            .font(.system(size: 11.5, weight: .semibold))
-                            .foregroundStyle(Palette.ink)
-                            .frame(width: 32, height: 34)
+                            .font(.system(size: 11, weight: .semibold))
+                            .foregroundStyle(canGoNext ? Palette.ink : Palette.inkMuted.opacity(0.45))
+                            .frame(width: 32, height: 32)
                             .background {
-                                RoundedRectangle(cornerRadius: 9, style: .continuous)
+                                Capsule(style: .continuous)
                                     .fill(Palette.tileIdle)
                             }
                     }
                     .buttonStyle(.plain)
+                    .disabled(!canGoNext)
                     .pointerCursor()
-                    .help(manager.currentIndex == YiJinJingManager.postures.count - 1 ? "完成收功" : "下一式")
+                    .keyboardShortcut(.rightArrow, modifiers: [])
+                    .help(
+                        manager.currentIndex == YiJinJingManager.postures.count - 1
+                            ? (manager.isActive ? "完成收功" : "已是最后一式")
+                            : "下一式"
+                    )
 
                     if manager.isActive || manager.state == .completed {
                         Button {
                             manager.resetPractice()
                         } label: {
                             Image(systemName: "arrow.counterclockwise")
-                                .font(.system(size: 11, weight: .semibold))
+                                .font(.system(size: 10.5, weight: .semibold))
                                 .foregroundStyle(Palette.inkSecondary)
-                                .frame(width: 32, height: 34)
+                                .frame(width: 32, height: 32)
                                 .background {
-                                    RoundedRectangle(cornerRadius: 9, style: .continuous)
+                                    Capsule(style: .continuous)
                                         .fill(Palette.tileIdle)
                                 }
                         }
@@ -410,32 +538,28 @@ struct YiJinJingView: View {
                         .pointerCursor()
                         .help("重置练习")
                     }
-                }
-            }
 
-            // 极细朱砂进度条
-            GeometryReader { geo in
-                ZStack(alignment: .leading) {
-                    Capsule(style: .continuous)
-                        .fill(Palette.tileIdle)
-                    Capsule(style: .continuous)
-                        .fill(Palette.seal)
-                        .frame(width: max(0, geo.size.width * manager.postureProgress))
-                        .animation(.linear(duration: 0.35), value: manager.postureProgress)
+                    Spacer(minLength: 4)
+
+                    Text(manager.isActive ? "剩余 \(manager.formattedTotalRemaining)" : "共 \(manager.totalMinutesLabel)")
+                        .font(.system(size: 10.5, weight: .medium))
+                        .foregroundStyle(manager.isActive ? Palette.seal : Palette.inkMuted)
+                        .monospacedDigit()
+                        .lineLimit(1)
                 }
             }
-            .frame(height: 2.5)
         }
-        .padding(.horizontal, 18)
-        .padding(.vertical, 15)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 14)
         .background {
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
+            RoundedRectangle(cornerRadius: 15, style: .continuous)
                 .fill(Palette.panel)
         }
         .overlay {
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
+            RoundedRectangle(cornerRadius: 15, style: .continuous)
                 .strokeBorder(Palette.hairline, lineWidth: 0.8)
         }
+        .shadow(color: Color.black.opacity(0.05), radius: 12, x: 0, y: 4)
     }
 
     private var primaryButtonIcon: String {
@@ -456,23 +580,42 @@ struct YiJinJingView: View {
         }
     }
 
-    // MARK: - 十二式极简目录（直接平铺于宣纸底面）
+    // MARK: - 十二式进度段条 + 精炼目录
 
     private var posturesIndexSection: some View {
-        VStack(alignment: .leading, spacing: 11) {
+        VStack(alignment: .leading, spacing: 9) {
             HStack {
                 Text("十二式目录")
                     .font(.system(size: 11, weight: .semibold))
                     .foregroundStyle(Palette.inkMuted)
                     .tracking(0.5)
                 Spacer(minLength: 4)
-                Text(manager.isActive ? "总剩余 \(manager.formattedTotalRemaining)" : "全套 12 式 · \(manager.totalMinutesLabel)")
-                    .font(.system(size: 10.5, weight: .medium))
-                    .foregroundStyle(manager.isActive ? Palette.seal : Palette.inkMuted)
-                    .monospacedDigit()
+                Text(
+                    manager.isActive
+                        ? "已完成 \(manager.completedPostureIDs.count) / \(YiJinJingManager.postures.count)"
+                        : "点击任意一式切换预览"
+                )
+                .font(.system(size: 10.5, weight: .medium))
+                .foregroundStyle(manager.isActive ? Palette.seal : Palette.inkMuted)
+                .monospacedDigit()
             }
 
-            LazyVGrid(columns: gridColumns, spacing: 9) {
+            // 十二段微进度条
+            HStack(spacing: 4) {
+                ForEach(Array(YiJinJingManager.postures.enumerated()), id: \.element.id) { idx, posture in
+                    let isSelected = manager.currentIndex == idx
+                    let isDone = manager.completedPostureIDs.contains(posture.id)
+                    Capsule(style: .continuous)
+                        .fill(
+                            isSelected
+                                ? Palette.seal
+                                : (isDone ? Palette.sage : Palette.hairlineStrong)
+                        )
+                        .frame(height: 3.5)
+                }
+            }
+
+            LazyVGrid(columns: gridColumns, spacing: 8) {
                 ForEach(Array(YiJinJingManager.postures.enumerated()), id: \.element.id) { idx, posture in
                     postureTile(posture, index: idx)
                 }
@@ -483,9 +626,12 @@ struct YiJinJingView: View {
     private func postureTile(_ posture: YiJinJingPosture, index: Int) -> some View {
         let isSelected = manager.currentIndex == index
         let isDone = manager.completedPostureIDs.contains(posture.id)
+        let isHovered = hoveredPostureID == posture.id
 
         return Button {
-            manager.selectPosture(at: index)
+            withAnimation(.easeInOut(duration: 0.14)) {
+                manager.selectPosture(at: index)
+            }
         } label: {
             HStack(spacing: 8) {
                 if isDone && !isSelected {
@@ -497,7 +643,7 @@ struct YiJinJingView: View {
                     Text(posture.indexLabel)
                         .font(.system(size: 10, weight: .semibold, design: .rounded))
                         .monospacedDigit()
-                        .foregroundStyle(isSelected ? Palette.seal : Palette.inkMuted)
+                        .foregroundStyle(isSelected ? Palette.sealOnActive : Palette.inkMuted)
                         .frame(width: 16, alignment: .leading)
                 }
 
@@ -507,17 +653,44 @@ struct YiJinJingView: View {
                     .lineLimit(1)
 
                 Spacer(minLength: 0)
+
+                if isSelected && manager.isRunning {
+                    Circle()
+                        .fill(Palette.sealOnActive)
+                        .frame(width: 5, height: 5)
+                }
             }
             .padding(.horizontal, 12)
-            .frame(height: 38)
+            .frame(height: 36)
             .background {
-                RoundedRectangle(cornerRadius: 9.5, style: .continuous)
-                    .fill(isSelected ? Palette.ink : Palette.tileIdle.opacity(0.68))
+                RoundedRectangle(cornerRadius: 9, style: .continuous)
+                    .fill(
+                        isSelected
+                            ? Palette.ink
+                            : (isDone
+                                ? Palette.sage.opacity(0.09)
+                                : (isHovered ? Palette.panel : Palette.panel.opacity(0.75)))
+                    )
             }
-            .contentShape(RoundedRectangle(cornerRadius: 9.5, style: .continuous))
+            .overlay {
+                if !isSelected {
+                    RoundedRectangle(cornerRadius: 9, style: .continuous)
+                        .strokeBorder(
+                            isDone
+                                ? Palette.sage.opacity(0.30)
+                                : (isHovered ? Palette.hairlineStrong : Palette.hairline),
+                            lineWidth: 0.75
+                        )
+                }
+            }
+            .shadow(color: isSelected ? Color.black.opacity(0.10) : .clear, radius: 4, y: 1.5)
+            .contentShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
         }
         .buttonStyle(.plain)
         .pointerCursor()
+        .onHover { hovering in
+            hoveredPostureID = hovering ? posture.id : (hoveredPostureID == posture.id ? nil : hoveredPostureID)
+        }
     }
 }
 

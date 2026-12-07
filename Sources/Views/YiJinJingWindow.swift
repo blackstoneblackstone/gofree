@@ -16,6 +16,7 @@ enum YiJinJingWindow {
         dismissMenuBarWindow()
         if let window {
             window.makeKeyAndOrderFront(nil)
+            window.makeFirstResponder(nil)
             return
         }
 
@@ -30,16 +31,25 @@ enum YiJinJingWindow {
 
         let window = NSWindow(
             contentRect: NSRect(origin: .zero, size: size),
-            styleMask: [.titled, .closable],
+            styleMask: [.titled, .closable, .fullSizeContentView],
             backing: .buffered,
             defer: false
         )
         window.title = "gofree · 易筋经十二式"
+        window.titleVisibility = .hidden
+        window.titlebarAppearsTransparent = true
+        window.isMovableByWindowBackground = true
+        window.backgroundColor = NSColor(name: nil) { appearance in
+            appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
+                ? Theme.rgb(24, 23, 21)
+                : Theme.rgb(246, 243, 236)
+        }
         window.contentView = hosting
         window.isReleasedWhenClosed = false
         window.level = .floating
         window.center()
         window.makeKeyAndOrderFront(nil)
+        window.makeFirstResponder(nil)
         self.window = window
     }
 

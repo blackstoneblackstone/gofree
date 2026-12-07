@@ -27,6 +27,7 @@ struct RestGuideView: View {
                 VStack(alignment: .leading, spacing: 12) {
                     statusCard
                     previewStageCard
+                    historyCard
                 }
                 .padding(.vertical, 14)
                 .padding(.leading, 14)
@@ -199,6 +200,11 @@ struct RestGuideView: View {
                             Text("· 今日已歇 \(manager.completedTodayCount) 次")
                                 .font(.system(size: 10.5))
                                 .foregroundStyle(Theme.textTertiary)
+                        }
+                        if manager.busyTodayCount > 0 {
+                            Text(manager.completedTodayCount > 0 ? "· 忙死了 \(manager.busyTodayCount) 次" : "· 今日忙死了 \(manager.busyTodayCount) 次")
+                                .font(.system(size: 10.5))
+                                .foregroundStyle(Theme.earnings)
                         }
                     }
 
@@ -395,7 +401,7 @@ struct RestGuideView: View {
                 .pointerCursor()
             } else {
                 Button("完成") {
-                    manager.finishBreak(autoDismissPopup: false)
+                    manager.finishBreak(autoDismissPopup: false, early: true)
                 }
                 .buttonStyle(.plain)
                 .font(.system(size: 11, weight: .semibold))
@@ -627,6 +633,118 @@ struct RestGuideView: View {
             previewActivity = item
         }
         .pointerCursor()
+    }
+
+    // MARK: - 小歇记录
+
+    private var historyCard: some View {
+        let records = Array(manager.history.records.prefix(20))
+        return VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 6) {
+                Text("小歇记录")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(Theme.textTertiary)
+
+                if !manager.history.todayRecords.isEmpty {
+                    Text("· 今日 歇 \(manager.history.todayCompletedCount) / 忙死 \(manager.history.todayBusyCount) / 延后 \(manager.history.todaySnoozedCount)")
+                        .font(.system(size: 10))
+                        .foregroundStyle(Theme.textTertiary)
+                        .lineLimit(1)
+                }
+
+                Spacer(minLength: 4)
+
+                if !manager.history.records.isEmpty {
+                    Button("清空") {
+                        manager.history.clear()
+                    }
+                    .buttonStyle(.plain)
+                    .font(.system(size: 10, weight: .medium))
+                    .foregroundStyle(Theme.textTertiary)
+                    .pointerCursor()
+                }
+            }
+
+            if records.isEmpty {
+                Text("暂无记录 · 弹窗操作或 30 秒超时都会记在这里")
+                    .font(.system(size: 10.5))
+                    .foregroundStyle(Theme.textTertiary)
+                    .padding(.vertical, 4)
+            } else {
+                VStack(spacing: 6) {
+                    ForEach(records) { record in
+                        historyRow(record)
+                    }
+                }
+            }
+        }
+        .padding(12)
+        .background {
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .fill(Theme.divineCard)
+        }
+        .overlay {
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .strokeBorder(Theme.divineCardStroke, lineWidth: 0.8)
+        }
+    }
+
+    private func historyRow(_ record: RestRecord) -> some View {
+        HStack(spacing: 7) {
+            Text(record.action.label)
+                .font(.system(size: 9.5, weight: .semibold))
+                .foregroundStyle(record.action.tint)
+                .padding(.horizontal, 6)
+                .padding(.vertical, 2.5)
+                .background {
+                    Capsule(style: .continuous)
+                        .fill(record.action.tint.opacity(0.14))
+                }
+
+            Text(record.activityTitle)
+                .font(.system(size: 11))
+                .foregroundStyle(Color.primary)
+                .lineLimit(1)
+
+            if let elapsed = record.elapsedSeconds {
+                Text("\(elapsed)s")
+                    .font(.system(size: 9.5))
+                    .foregroundStyle(Theme.textTertiary)
+                    .monospacedDigit()
+            }
+
+            Spacer(minLength: 4)
+
+            Text(Self.formatRecordTimestamp(record.timestamp))
+                .font(.system(size: 9.5))
+                .foregroundStyle(Theme.textTertiary)
+                .monospacedDigit()
+        }
+        .padding(.horizontal, 8)
+        .padding(.vertical, 5)
+        .background {
+            RoundedRectangle(cornerRadius: 7, style: .continuous)
+                .fill(Theme.divineInset)
+        }
+    }
+
+    private static let sameDayTimeFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.dateFormat = "HH:mm"
+        return formatter
+    }()
+
+    private static let otherDayTimeFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.dateFormat = "M/d HH:mm"
+        return formatter
+    }()
+
+    private static func formatRecordTimestamp(_ date: Date) -> String {
+        if Calendar.current.isDateInToday(date) {
+            return sameDayTimeFormatter.string(from: date)
+        }
+        return otherDayTimeFormatter.string(from: date)
     }
 
     private func controlButton(title: String, icon: String, action: @escaping () -> Void) -> some View {

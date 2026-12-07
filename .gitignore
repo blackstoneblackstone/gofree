@@ -15,3 +15,10 @@ xcuserdata/
 # Python cache
 __pycache__/
 *.py[cod]
+
+# Landing page build artifacts
+website/node_modules/
+website/dist/
+website/tsconfig.tsbuildinfo
+website/cf-proxy/.wrangler/
+website/stitch/

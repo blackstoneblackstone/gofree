@@ -140,8 +140,16 @@ struct RestLine: View {
         if let session = manager.activeSession {
             return session.activity.title
         }
-        if manager.completedTodayCount > 0 {
-            return "今日 \(manager.completedTodayCount) 次"
+        let completed = manager.completedTodayCount
+        let busy = manager.busyTodayCount
+        if completed > 0 && busy > 0 {
+            return "今日歇 \(completed) · 忙 \(busy)"
+        }
+        if completed > 0 {
+            return "今日 \(completed) 次"
+        }
+        if busy > 0 {
+            return "今日忙死 \(busy) 次"
         }
         return nil
     }
