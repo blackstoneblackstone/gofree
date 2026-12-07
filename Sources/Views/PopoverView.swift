@@ -23,6 +23,13 @@ struct PopoverView: View {
         VStack(spacing: 0) {
             header
 
+            RhythmicTickRule(
+                progress: Double(max(1, store.selectedDay)) / Double(max(1, store.cells.count)),
+                tickCount: 30
+            )
+            .padding(.horizontal, 14)
+            .padding(.bottom, 6)
+
             MonthGridView(
                 cells: store.cells,
                 leadingBlanks: store.leadingBlanks,
@@ -36,6 +43,11 @@ struct PopoverView: View {
             )
             .padding(.horizontal, 14)
 
+            if hasStatusRows {
+                Hairline(inset: 14)
+                    .padding(.top, 10)
+            }
+
             if settings.showsWeather {
                 WeatherLine(
                     day: weatherStore.day,
@@ -45,29 +57,32 @@ struct PopoverView: View {
                     isStale: weatherStore.isStale
                 )
                 .padding(.horizontal, 14)
-                .padding(.top, 8)
+                .padding(.top, 6)
             }
 
             if settings.restReminderEnabled || restManager.activeSession != nil {
                 RestLine(manager: restManager, onOpen: { RestWindow.open() })
                     .padding(.horizontal, 14)
-                    .padding(.top, 8)
+                    .padding(.top, 4)
             }
 
             if napManager.isActive || napManager.state == .completed {
                 LunchNapLine(manager: napManager, onOpen: { LunchNapWindow.open() })
                     .padding(.horizontal, 14)
-                    .padding(.top, 8)
+                    .padding(.top, 4)
             }
 
             if yijinjingManager.isActive || yijinjingManager.state == .completed {
                 YiJinJingLine(manager: yijinjingManager, onOpen: { YiJinJingWindow.open() })
                     .padding(.horizontal, 14)
-                    .padding(.top, 8)
+                    .padding(.top, 4)
             }
 
             MusicLine(manager: musicManager, onOpen: { MusicWindow.open() })
                 .padding(.horizontal, 14)
+                .padding(.top, 4)
+
+            Hairline(inset: 14)
                 .padding(.top, 8)
 
             ActionBar(
@@ -81,7 +96,7 @@ struct PopoverView: View {
                 onSettings: { SettingsWindow.open(calendarService: calendarService) }
             )
             .padding(.horizontal, 14)
-            .padding(.top, 10)
+            .padding(.top, 6)
 
             if let detail = store.detail, showsDetailCard(detail) {
                 DayDetailView(
@@ -92,24 +107,19 @@ struct PopoverView: View {
                     showsAlmanac: settings.showsAlmanacDetails
                 )
                 .padding(.horizontal, 14)
-                .padding(.top, 12)
+                .padding(.top, 8)
             }
 
             if calendarService.isEnabled {
                 EventsSection(service: calendarService)
                     .padding(.horizontal, 14)
-                    .padding(.top, 12)
+                    .padding(.top, 8)
             }
 
             footer
         }
         .frame(width: Self.width)
-        .background(
-            ZStack {
-                VisualEffectBackground(material: .popover)
-                Theme.surface
-            }
-        )
+        .background(OpticalBackdrop())
         .onAppear {
             refreshEvents()
             loadMarket()
@@ -144,52 +154,45 @@ struct PopoverView: View {
         }
     }
 
+    private var hasStatusRows: Bool {
+        settings.showsWeather
+            || settings.restReminderEnabled
+            || restManager.activeSession != nil
+            || napManager.isActive
+            || napManager.state == .completed
+            || yijinjingManager.isActive
+            || yijinjingManager.state == .completed
+    }
+
     // MARK: - 顶部
 
     private var header: some View {
-        HStack(spacing: 6) {
-            HStack(alignment: .center, spacing: 6) {
-                Image(systemName: "calendar")
-                    .font(.system(size: 13, weight: .semibold))
-                    .symbolRenderingMode(.hierarchical)
-                    .foregroundStyle(Theme.accent)
-                    .frame(width: 24, height: 24)
-                    .background {
-                        RoundedRectangle(cornerRadius: 7, style: .continuous)
-                            .fill(Theme.accent.opacity(0.12))
-                    }
+        HStack(spacing: 8) {
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Circle()
+                    .fill(Theme.accent)
+                    .frame(width: 5, height: 5)
+                    .alignmentGuide(.firstTextBaseline) { d in d[VerticalAlignment.center] + 3 }
                     .accessibilityHidden(true)
 
-                HStack(alignment: .firstTextBaseline, spacing: 5) {
-                    Text(store.monthName)
-                        .font(.system(size: 20, weight: .bold, design: .rounded))
-                        .lineLimit(1)
-                        .fixedSize(horizontal: true, vertical: false)
-                        .contentTransition(.numericText())
-                    Text(store.yearName)
-                        .font(.system(size: 12, weight: .medium))
-                        .foregroundStyle(Theme.textTertiary)
-                        .lineLimit(1)
-                        .fixedSize(horizontal: true, vertical: false)
-                        .contentTransition(.numericText())
-                }
+                Text(store.monthName)
+                    .font(.system(size: 21, weight: .bold))
+                    .lineLimit(1)
+                    .fixedSize(horizontal: true, vertical: false)
+                    .contentTransition(.numericText())
+
+                Text(store.yearName)
+                    .font(.system(size: 11, weight: .medium, design: .monospaced))
+                    .foregroundStyle(Theme.textTertiary)
+                    .lineLimit(1)
+                    .fixedSize(horizontal: true, vertical: false)
+                    .contentTransition(.numericText())
 
                 if settings.showsHolidayCountdown, let countdown = store.holidayCountdown {
-                    HStack(spacing: 3) {
-                        Image(systemName: "flag.fill")
-                            .font(.system(size: 8))
-                            .foregroundStyle(Theme.festival)
-                        Text(countdown)
-                            .font(.system(size: 10, weight: .medium))
-                            .foregroundStyle(Theme.textSecondary)
-                            .lineLimit(1)
-                    }
-                    .padding(.horizontal, 6)
-                    .padding(.vertical, 3)
-                    .background {
-                        Capsule(style: .continuous)
-                            .fill(Theme.tileFill)
-                    }
+                    Text("· \(countdown)")
+                        .font(.system(size: 10, weight: .medium))
+                        .foregroundStyle(Theme.accent)
+                        .lineLimit(1)
                 }
             }
 
@@ -202,16 +205,17 @@ struct PopoverView: View {
                     store.goToday()
                 }
             } label: {
-                Text("今天")
-                    .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(store.isTodaySelected ? Theme.textTertiary : Theme.accent)
-                    .frame(height: 24)
-                    .padding(.horizontal, 8)
-                    .background(
-                        RoundedRectangle(cornerRadius: 7, style: .continuous)
-                            .fill(store.isTodaySelected ? Color.clear : Theme.accent.opacity(0.12))
-                    )
-                    .contentShape(Rectangle())
+                VStack(spacing: 2) {
+                    Text("今天")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(store.isTodaySelected ? Theme.textTertiary : Theme.accent)
+                    Rectangle()
+                        .fill(store.isTodaySelected ? Color.clear : Theme.accent)
+                        .frame(width: 18, height: 1.5)
+                }
+                .padding(.horizontal, 4)
+                .frame(height: 24)
+                .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .pointerCursor()
@@ -221,7 +225,7 @@ struct PopoverView: View {
         }
         .padding(.horizontal, 14)
         .padding(.top, 14)
-        .padding(.bottom, 8)
+        .padding(.bottom, 6)
     }
 
     private var monthNav: some View {

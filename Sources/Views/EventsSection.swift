@@ -8,7 +8,7 @@ struct EventsSection: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Hairline().padding(.horizontal, -14)
+            Hairline()
 
             HStack(spacing: 5) {
                 Image(systemName: "calendar")

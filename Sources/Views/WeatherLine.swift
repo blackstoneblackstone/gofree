@@ -45,16 +45,8 @@ struct WeatherLine: View {
                     .lineLimit(1)
             }
         }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 6)
-        .background {
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .fill(Theme.tileFill)
-        }
-        .overlay {
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .strokeBorder(Theme.tileStroke, lineWidth: 0.5)
-        }
+        .padding(.horizontal, 6)
+        .padding(.vertical, 4)
         .accessibilityElement(children: .combine)
     }
 

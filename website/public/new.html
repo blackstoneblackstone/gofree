@@ -1,0 +1,2271 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-stage="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>gofree — 工作的目的，是获得自由</title>
+  <meta name="description" content="常驻 Mac 菜单栏的松弛助手：查黄历天气日程、盯美股大事、遇事占一卦、定时提醒歇口气、20 分钟午休充电、易筋经舒展和工作专注音乐。" />
+  <style>
+    :root {
+      --bg: #0B0B10;
+      --bg-alt: #13131C;
+      --fg: #F7F7FA;
+      --fg-muted: rgba(247, 247, 250, 0.64);
+      --fg-dim: rgba(247, 247, 250, 0.38);
+      --line: rgba(247, 247, 250, 0.10);
+      --line-strong: rgba(247, 247, 250, 0.22);
+      --accent-ice: #FF7238;
+      --accent-cobalt: #E04710;
+      --accent-solid: #FF5A1F;
+      --shadow-ambient: 0 24px 64px rgba(0, 0, 0, 0.56);
+      --shadow-cool: 0 10px 32px rgba(255, 90, 31, 0.14);
+      --halo: radial-gradient(ellipse at center, rgba(11, 11, 16, 0.80) 0%, rgba(11, 11, 16, 0.40) 58%, rgba(11, 11, 16, 0) 100%);
+      --nav-scrim: linear-gradient(to bottom, rgba(11, 11, 16, 0.90) 0%, rgba(11, 11, 16, 0.58) 68%, rgba(11, 11, 16, 0) 100%);
+      --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "PingFang SC", "Helvetica Neue", sans-serif;
+      --font-mono: "SF Mono", "JetBrains Mono", ui-monospace, Menlo, Monaco, Consolas, monospace;
+      --ease-spring: cubic-bezier(0.22, 1.18, 0.36, 1);
+    }
+
+    html[data-stage="light"] {
+      --bg: #F8F9FB;
+      --bg-alt: #FFFFFF;
+      --fg: #0B0B10;
+      --fg-muted: rgba(11, 11, 16, 0.64);
+      --fg-dim: rgba(11, 11, 16, 0.36);
+      --line: rgba(11, 11, 16, 0.10);
+      --line-strong: rgba(11, 11, 16, 0.22);
+      --accent-ice: #FF7238;
+      --accent-cobalt: #E04710;
+      --accent-solid: #E04710;
+      --shadow-ambient: 0 24px 56px rgba(11, 11, 16, 0.10);
+      --shadow-cool: 0 12px 30px rgba(224, 71, 16, 0.10);
+      --halo: radial-gradient(ellipse at center, rgba(248, 249, 251, 0.86) 0%, rgba(248, 249, 251, 0.44) 60%, rgba(248, 249, 251, 0) 100%);
+      --nav-scrim: linear-gradient(to bottom, rgba(248, 249, 251, 0.92) 0%, rgba(248, 249, 251, 0.60) 68%, rgba(248, 249, 251, 0) 100%);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--fg);
+      overflow-x: hidden;
+      transition: background-color 0.48s var(--ease-spring), color 0.38s ease;
+    }
+
+    .mono {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-feature-settings: "tnum" 1, "zero" 1;
+    }
+
+    /* Fullscreen WebGL2 & Canvas 2D optical layers */
+    #gl-canvas,
+    #ui-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      display: block;
+    }
+
+    #gl-canvas {
+      z-index: 1;
+      pointer-events: none;
+      cursor: grab;
+    }
+
+    html[data-free="true"] #gl-canvas {
+      pointer-events: auto;
+    }
+
+    html[data-free="true"] #gl-canvas:active {
+      cursor: grabbing;
+    }
+
+    #ui-canvas {
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    /* Top navigation — pure hairline typography, zero blur */
+    .topbar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 20;
+      background: var(--nav-scrim);
+      pointer-events: none;
+      transition: opacity 0.55s ease, transform 0.65s var(--ease-spring);
+    }
+
+    html[data-free="true"] .topbar,
+    html[data-free="true"] main {
+      opacity: 0.03;
+      pointer-events: none;
+      transform: translateY(12px);
+    }
+
+    .topbar-inner {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 16px 32px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      pointer-events: auto;
+    }
+
+    section[id] {
+      scroll-margin-top: 84px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--fg);
+      font-weight: 600;
+      font-size: 16px;
+      letter-spacing: -0.02em;
+    }
+
+    .brand img {
+      width: 22px;
+      height: 22px;
+      border-radius: 5px;
+      display: block;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 26px;
+    }
+
+    .nav-links a {
+      color: var(--fg-muted);
+      text-decoration: none;
+      font-size: 13px;
+      letter-spacing: 0.01em;
+      transition: color 0.25s ease;
+    }
+
+    .nav-links a:hover {
+      color: var(--fg);
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+    }
+
+    .text-btn {
+      background: none;
+      border: 0;
+      padding: 6px 2px;
+      color: var(--fg-muted);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      cursor: pointer;
+      position: relative;
+      transition: color 0.25s ease, transform 0.36s var(--ease-spring);
+    }
+
+    .text-btn:hover {
+      color: var(--fg);
+    }
+
+    .text-btn:active {
+      transform: scale(0.97);
+    }
+
+    .nav-cta {
+      color: var(--accent-ice);
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 500;
+      padding-bottom: 3px;
+      border-bottom: 1px solid var(--accent-cobalt);
+      transition: color 0.25s ease, border-color 0.25s ease;
+    }
+
+    html[data-stage="light"] .nav-cta {
+      color: var(--accent-cobalt);
+    }
+
+    .nav-cta:hover {
+      color: var(--fg);
+      border-color: var(--fg);
+    }
+
+    /* Main content layer */
+    main {
+      position: relative;
+      z-index: 3;
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 0 32px 96px;
+      transition: opacity 0.55s ease, transform 0.65s var(--ease-spring);
+    }
+
+    .fade-hr {
+      height: 1px;
+      width: 100%;
+      border: 0;
+      margin: 0;
+      background: linear-gradient(90deg, transparent 0%, var(--line) 16%, var(--line-strong) 50%, var(--line) 84%, transparent 100%);
+    }
+
+    /* Soft dark/light halo behind text sitting over live WebGL substrate */
+    .halo-wrap {
+      position: relative;
+    }
+
+    .halo-wrap::before {
+      content: "";
+      position: absolute;
+      inset: -32px -40px;
+      background: var(--halo);
+      z-index: -1;
+      pointer-events: none;
+    }
+
+    /* 1. Hero Section */
+    .hero {
+      min-height: 100vh;
+      padding: 124px 0 72px;
+      display: grid;
+      grid-template-columns: minmax(0, 1.05fr) minmax(320px, 0.95fr);
+      align-items: center;
+      gap: 48px;
+    }
+
+    .hero-index {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      color: var(--fg-muted);
+      margin-bottom: 24px;
+    }
+
+    .hero-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--accent-solid);
+    }
+
+    .hero h1 {
+      margin: 0 0 24px;
+      font-size: clamp(48px, 6.2vw, 82px);
+      line-height: 1.05;
+      letter-spacing: -0.04em;
+      font-weight: 600;
+    }
+
+    .hero h1 .accent-word {
+      color: var(--accent-solid);
+    }
+
+    .hero-sub {
+      margin: 0 0 36px;
+      max-width: 520px;
+      font-size: 17px;
+      line-height: 1.72;
+      color: var(--fg-muted);
+    }
+
+    .hero-cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 24px;
+      margin-bottom: 48px;
+    }
+
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 13px 24px;
+      border: 1px solid var(--accent-cobalt);
+      background: linear-gradient(135deg, var(--accent-ice), var(--accent-cobalt));
+      color: #FFFFFF;
+      text-decoration: none;
+      font-size: 14px;
+      font-weight: 500;
+      border-radius: 2px;
+      box-shadow: var(--shadow-ambient), var(--shadow-cool);
+      transition: transform 0.36s var(--ease-spring), opacity 0.25s ease;
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-2px);
+    }
+
+    .btn-primary:active {
+      transform: scale(0.98);
+    }
+
+    .btn-line {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 12px 4px;
+      background: none;
+      border: 0;
+      font-family: inherit;
+      cursor: pointer;
+      color: var(--fg);
+      text-decoration: none;
+      font-size: 14px;
+      border-bottom: 1px solid var(--line-strong);
+      transition: border-color 0.25s ease, color 0.25s ease;
+    }
+
+    .btn-line:hover {
+      border-color: var(--accent-cobalt);
+      color: var(--accent-ice);
+    }
+
+    html[data-stage="light"] .btn-line:hover {
+      color: var(--accent-cobalt);
+    }
+
+    /* Mode selector lines (no cards/tags) */
+    .hero-modes {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 12px;
+      padding-top: 20px;
+      border-top: 1px solid var(--line);
+    }
+
+    .mode-trigger {
+      background: none;
+      border: 0;
+      padding: 10px 0 0;
+      text-align: left;
+      cursor: pointer;
+      color: var(--fg-dim);
+      position: relative;
+      transition: color 0.25s ease;
+    }
+
+    .mode-trigger::before {
+      content: "";
+      position: absolute;
+      top: -1px;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, var(--accent-ice), var(--accent-cobalt));
+      transform: scaleX(0);
+      transform-origin: left center;
+      transition: transform 0.42s var(--ease-spring);
+    }
+
+    .mode-trigger[aria-pressed="true"] {
+      color: var(--fg);
+    }
+
+    .mode-trigger[aria-pressed="true"]::before {
+      transform: scaleX(1);
+    }
+
+    .mode-trigger .m-num {
+      display: block;
+      font-size: 11px;
+      margin-bottom: 4px;
+      color: var(--fg-dim);
+    }
+
+    .mode-trigger[aria-pressed="true"] .m-num {
+      color: var(--accent-solid);
+    }
+
+    .mode-trigger .m-label {
+      display: block;
+      font-size: 13px;
+      font-weight: 500;
+      white-space: nowrap;
+    }
+
+    /* Right column anchor for WebGL2 lens + Canvas 2D dial */
+    .hero-stage-anchor {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1 / 1.06;
+      max-width: 480px;
+      margin: 0 auto;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      cursor: grab;
+      touch-action: none;
+    }
+
+    .hero-stage-anchor:active {
+      cursor: grabbing;
+    }
+
+    .dial-caption {
+      position: relative;
+      z-index: 4;
+      text-align: center;
+      padding-bottom: 4px;
+      pointer-events: none;
+    }
+
+    .dial-caption-title {
+      font-size: 13px;
+      letter-spacing: 0.04em;
+      color: var(--fg-muted);
+    }
+
+    .dial-caption-hint {
+      margin-top: 4px;
+      font-size: 11px;
+      color: var(--fg-dim);
+    }
+
+    /* 2. Open Tabular Spec Strip (no cards) */
+    .spec-strip {
+      padding: 56px 0;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 0;
+    }
+
+    .spec-col {
+      padding: 8px 28px;
+      position: relative;
+    }
+
+    .spec-col:first-child {
+      padding-left: 0;
+    }
+
+    .spec-col + .spec-col::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 12%;
+      bottom: 12%;
+      width: 1px;
+      background: linear-gradient(to bottom, transparent, var(--line-strong), transparent);
+    }
+
+    .spec-value {
+      font-size: clamp(28px, 3vw, 40px);
+      font-weight: 500;
+      letter-spacing: -0.03em;
+      margin-bottom: 8px;
+      color: var(--fg);
+    }
+
+    .spec-value .unit {
+      font-size: 14px;
+      color: var(--accent-solid);
+      margin-left: 4px;
+      font-weight: 400;
+    }
+
+    .spec-label {
+      font-size: 13px;
+      line-height: 1.6;
+      color: var(--fg-muted);
+    }
+
+    /* Section shared framing */
+    .section {
+      padding: 112px 0;
+    }
+
+    .section-head {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 32px;
+      margin-bottom: 48px;
+    }
+
+    .section-kicker {
+      font-size: 12px;
+      letter-spacing: 0.1em;
+      color: var(--accent-solid);
+      margin-bottom: 12px;
+    }
+
+    .section-title {
+      margin: 0;
+      font-size: clamp(28px, 3.4vw, 42px);
+      letter-spacing: -0.03em;
+      line-height: 1.16;
+      font-weight: 600;
+    }
+
+    .section-desc {
+      margin: 0;
+      max-width: 440px;
+      font-size: 15px;
+      line-height: 1.7;
+      color: var(--fg-muted);
+    }
+
+    /* 3. Four-Module Open Showcase */
+    .module-tabs {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      border-bottom: 1px solid var(--line);
+      margin-bottom: 40px;
+    }
+
+    .module-tab {
+      background: none;
+      border: 0;
+      padding: 16px 12px 18px 0;
+      text-align: left;
+      cursor: pointer;
+      color: var(--fg-dim);
+      position: relative;
+      transition: color 0.25s ease;
+    }
+
+    .module-tab::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 16px;
+      bottom: -1px;
+      height: 2px;
+      background: linear-gradient(90deg, var(--accent-ice), var(--accent-cobalt));
+      transform: scaleX(0);
+      transform-origin: left center;
+      transition: transform 0.4s var(--ease-spring);
+    }
+
+    .module-tab[aria-selected="true"] {
+      color: var(--fg);
+    }
+
+    .module-tab[aria-selected="true"]::after {
+      transform: scaleX(1);
+    }
+
+    .module-tab-num {
+      display: block;
+      font-size: 11px;
+      margin-bottom: 6px;
+    }
+
+    .module-tab-name {
+      display: block;
+      font-size: 15px;
+      font-weight: 500;
+    }
+
+    .module-stage {
+      display: grid;
+      grid-template-columns: minmax(0, 1.38fr) minmax(0, 0.82fr);
+      gap: 48px;
+      align-items: center;
+    }
+
+    .media-frame {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: var(--bg-alt);
+      box-shadow: var(--shadow-ambient), var(--shadow-cool);
+      overflow: hidden;
+    }
+
+    .media-frame img,
+    .media-frame video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .module-meta h3 {
+      margin: 0 0 14px;
+      font-size: 24px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+    }
+
+    .module-meta p {
+      margin: 0 0 28px;
+      font-size: 15px;
+      line-height: 1.75;
+      color: var(--fg-muted);
+    }
+
+    .fact-list {
+      border-top: 1px solid var(--line);
+    }
+
+    .fact-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 16px;
+      padding: 14px 0;
+      border-bottom: 1px solid var(--line);
+      font-size: 13px;
+    }
+
+    .fact-key {
+      color: var(--fg-dim);
+    }
+
+    .fact-val {
+      color: var(--fg);
+      text-align: right;
+    }
+
+    /* 4. Live 30s Auto-Busy Simulator & AI Video Stage */
+    .sim-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.9fr);
+      gap: 56px;
+      align-items: center;
+    }
+
+    .sim-video-list {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+      margin-top: 20px;
+    }
+
+    .video-switch {
+      background: none;
+      border: 0;
+      border-top: 1px solid var(--line);
+      padding: 12px 0 0;
+      text-align: left;
+      cursor: pointer;
+      color: var(--fg-dim);
+      font-size: 13px;
+      transition: color 0.25s ease, border-color 0.25s ease;
+    }
+
+    .video-switch[aria-pressed="true"] {
+      color: var(--fg);
+      border-top-color: var(--accent-cobalt);
+    }
+
+    .sim-readout {
+      font-size: clamp(52px, 6vw, 76px);
+      font-weight: 500;
+      letter-spacing: -0.04em;
+      line-height: 1;
+      margin: 12px 0 22px;
+      color: var(--fg);
+    }
+
+    .sim-track {
+      position: relative;
+      height: 2px;
+      background: var(--line);
+      margin-bottom: 16px;
+      overflow: visible;
+    }
+
+    .sim-fill {
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 100%;
+      background: linear-gradient(90deg, var(--accent-ice), var(--accent-cobalt));
+      transform-origin: left center;
+      transition: transform 0.12s linear;
+    }
+
+    .sim-ticks {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      height: 14px;
+      margin-bottom: 24px;
+    }
+
+    .sim-tick {
+      width: 1px;
+      height: 5px;
+      background: var(--fg-dim);
+    }
+
+    .sim-tick.major {
+      height: 11px;
+      background: var(--fg-muted);
+    }
+
+    .sim-status {
+      min-height: 44px;
+      font-size: 14px;
+      line-height: 1.65;
+      color: var(--fg-muted);
+      margin-bottom: 24px;
+    }
+
+    .sim-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 20px;
+      padding-top: 16px;
+      border-top: 1px solid var(--line);
+    }
+
+    .sim-btn {
+      background: none;
+      border: 0;
+      padding: 6px 0;
+      font-family: var(--font-sans);
+      font-size: 13px;
+      color: var(--fg-muted);
+      cursor: pointer;
+      border-bottom: 1px solid transparent;
+      transition: color 0.22s ease, border-color 0.22s ease;
+    }
+
+    .sim-btn:hover {
+      color: var(--fg);
+      border-bottom-color: var(--line-strong);
+    }
+
+    .sim-btn.focal {
+      color: var(--accent-ice);
+      border-bottom-color: var(--accent-cobalt);
+    }
+
+    html[data-stage="light"] .sim-btn.focal {
+      color: var(--accent-cobalt);
+    }
+
+    /* 5. Whole-Day Rhythm Chapters (strictly alternating hairline editorial blocks) */
+    .chapter-list {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .chapter {
+      padding: 64px 0;
+      display: grid;
+      grid-template-columns: minmax(0, 0.86fr) minmax(0, 1.14fr);
+      gap: 56px;
+      align-items: center;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .chapter:last-child {
+      border-bottom: 0;
+    }
+
+    .chapter.reverse {
+      grid-template-columns: minmax(0, 1.14fr) minmax(0, 0.86fr);
+    }
+
+    .chapter.reverse .chapter-copy {
+      order: 2;
+    }
+
+    .chapter-num {
+      font-size: 12px;
+      color: var(--accent-solid);
+      margin-bottom: 12px;
+    }
+
+    .chapter-copy h3 {
+      margin: 0 0 14px;
+      font-size: 28px;
+      font-weight: 600;
+      letter-spacing: -0.025em;
+    }
+
+    .chapter-copy p {
+      margin: 0 0 22px;
+      font-size: 15px;
+      line-height: 1.75;
+      color: var(--fg-muted);
+    }
+
+    .breath-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 0;
+      border-top: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+      font-size: 13px;
+    }
+
+    .breath-phase {
+      color: var(--accent-solid);
+    }
+
+    /* 6. Install & Gatekeeper */
+    .install-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 36px;
+      margin-bottom: 40px;
+    }
+
+    .install-step {
+      padding-top: 20px;
+      border-top: 1px solid var(--line);
+    }
+
+    .install-step-num {
+      font-size: 12px;
+      color: var(--accent-solid);
+      margin-bottom: 10px;
+    }
+
+    .install-step h4 {
+      margin: 0 0 8px;
+      font-size: 16px;
+      font-weight: 600;
+    }
+
+    .install-step p {
+      margin: 0;
+      font-size: 14px;
+      line-height: 1.7;
+      color: var(--fg-muted);
+    }
+
+    .cmd-line {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      padding: 18px 24px;
+      background: var(--bg-alt);
+      border-top: 1px solid var(--line-strong);
+      border-bottom: 1px solid var(--line);
+      box-shadow: var(--shadow-ambient), var(--shadow-cool);
+    }
+
+    .cmd-code {
+      font-size: 13px;
+      color: var(--fg);
+      overflow-x: auto;
+      white-space: nowrap;
+    }
+
+    /* 7. Manifesto & Footer */
+    .closing {
+      padding: 108px 0 64px;
+      text-align: center;
+    }
+
+    .closing h2 {
+      margin: 0 0 16px;
+      font-size: clamp(32px, 4.4vw, 54px);
+      letter-spacing: -0.03em;
+      font-weight: 600;
+    }
+
+    .closing p {
+      margin: 0 auto 32px;
+      max-width: 520px;
+      font-size: 15px;
+      line-height: 1.7;
+      color: var(--fg-muted);
+    }
+
+    footer {
+      padding: 28px 0 48px;
+      border-top: 1px solid var(--line);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      font-size: 12px;
+      color: var(--fg-dim);
+    }
+
+    footer a {
+      color: var(--fg-muted);
+      text-decoration: none;
+    }
+
+    footer a:hover {
+      color: var(--fg);
+    }
+
+    @media (max-width: 960px) {
+      .topbar-inner {
+        padding: 16px 20px 22px;
+      }
+      .nav-links {
+        display: none;
+      }
+      main {
+        padding: 0 20px 72px;
+      }
+      .hero {
+        grid-template-columns: 1fr;
+        padding-top: 100px;
+      }
+      .hero-modes {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+      .spec-strip,
+      .module-tabs,
+      .module-stage,
+      .sim-layout,
+      .chapter,
+      .chapter.reverse,
+      .install-grid {
+        grid-template-columns: 1fr;
+      }
+      .chapter.reverse .chapter-copy {
+        order: 0;
+      }
+      .spec-col {
+        padding: 16px 0;
+      }
+      .spec-col + .spec-col::before {
+        display: none;
+      }
+      .section-head {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="gl-canvas" aria-hidden="true"></canvas>
+  <canvas id="ui-canvas" aria-hidden="true"></canvas>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="#top">
+        <img src="./images/icon.webp" alt="gofree icon" width="22" height="22" />
+        <span>gofree</span>
+      </a>
+      <nav class="nav-links" aria-label="主导航">
+        <a href="#modules">日常功能</a>
+        <a href="#simulator">温柔休息</a>
+        <a href="#rhythm">全天充电</a>
+        <a href="#install">30 秒装好</a>
+      </nav>
+      <div class="nav-actions">
+        <button id="stage-toggle" class="text-btn mono" type="button" aria-label="切换深浅外观">
+          外观 · <span id="stage-label">深色</span>
+        </button>
+        <a class="nav-cta" href="https://github.com/blackstoneblackstone/gofree/releases/latest" target="_blank" rel="noopener">免费下载</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- Hero -->
+    <section class="hero" aria-label="首页概览">
+      <div class="halo-wrap">
+        <div class="hero-index mono">
+          <span class="hero-dot" aria-hidden="true"></span>
+          <span>专为 MAC 打造 · 免费开源 · 安静不打扰</span>
+        </div>
+        <h1>工作的目的，<br />是获得<span class="accent-word">自由</span>。</h1>
+        <p class="hero-sub">
+          不用再开一堆标签页和笨重软件。查日历天气、盯美股大事、迷茫时占一卦、累了歇两分钟、午休充个电，全藏在屏幕最上方，用完即走，把专注和松弛还给自己。
+        </p>
+        <div class="hero-cta-row">
+          <a class="btn-primary" href="https://github.com/blackstoneblackstone/gofree/releases/latest" target="_blank" rel="noopener">
+            <span>免费下载 Mac 版</span>
+            <span class="mono">→</span>
+          </a>
+          <a class="btn-line" href="https://github.com/blackstoneblackstone/gofree" target="_blank" rel="noopener">
+            <span>开源主页</span>
+            <span class="mono">↗</span>
+          </a>
+          <button id="free-mode-btn" class="btn-line" type="button">
+            <span>按 ESC 放空片刻</span>
+            <span class="mono">⎋</span>
+          </button>
+        </div>
+
+        <div class="hero-modes" role="group" aria-label="切换自由心境">
+          <button class="mode-trigger" type="button" data-mode="0" aria-pressed="true">
+            <span class="m-num mono">01</span>
+            <span class="m-label">自由呼吸</span>
+          </button>
+          <button class="mode-trigger" type="button" data-mode="1" aria-pressed="false">
+            <span class="m-num mono">02</span>
+            <span class="m-label">远眺松绑</span>
+          </button>
+          <button class="mode-trigger" type="button" data-mode="2" aria-pressed="false">
+            <span class="m-num mono">03</span>
+            <span class="m-label">午后漂浮</span>
+          </button>
+          <button class="mode-trigger" type="button" data-mode="3" aria-pressed="false">
+            <span class="m-num mono">04</span>
+            <span class="m-label">舒展吐纳</span>
+          </button>
+          <button class="mode-trigger" type="button" data-mode="4" aria-pressed="false">
+            <span class="m-num mono">05</span>
+            <span class="m-label">纯粹放空</span>
+          </button>
+        </div>
+      </div>
+
+      <div id="hero-lens-anchor" class="hero-stage-anchor" aria-label="自由滑翔透镜">
+        <div class="dial-caption halo-wrap">
+          <div id="dial-mode-desc" class="dial-caption-title">拖动透镜自由滑翔 · 点击切换心境 · 按 ESC 放空界面</div>
+          <div class="dial-caption-hint mono">拖一拖 · 甩一甩 · 累了就按 ESC 放空屏幕</div>
+        </div>
+      </div>
+    </section>
+
+    <hr class="fade-hr" />
+
+    <!-- Open Tabular Specs -->
+    <section class="spec-strip" aria-label="轻巧体验">
+      <div class="spec-col">
+        <div class="spec-value mono"><span data-count="0">0</span><span class="unit">打扰</span></div>
+        <div class="spec-label">开会、投屏或全屏看片时自动安静，绝不突然弹窗</div>
+      </div>
+      <div class="spec-col">
+        <div class="spec-value mono"><span data-count="21">21</span><span class="unit">支短片</span></div>
+        <div class="spec-label">真人感微休引导，坐在工位上也能不动声色喘口气</div>
+      </div>
+      <div class="spec-col">
+        <div class="spec-value mono"><span data-count="30">30</span><span class="unit">秒退场</span></div>
+        <div class="spec-label">忙得腾不开手？提醒 30 秒没点就自动收起，不催你</div>
+      </div>
+      <div class="spec-col">
+        <div class="spec-value mono"><span data-count="100">100</span><span class="unit">% 免费</span></div>
+        <div class="spec-label">没广告、没订阅，断网也能查日历、听白噪音和专注音乐</div>
+      </div>
+    </section>
+
+    <hr class="fade-hr" />
+
+    <!-- Four Core Modules -->
+    <section id="modules" class="section">
+      <div class="section-head">
+        <div class="halo-wrap">
+          <div class="section-kicker mono">01 / 抬头就能办妥的小事</div>
+          <h2 class="section-title">都在菜单栏里，用完顺手就走。</h2>
+        </div>
+        <p class="section-desc">
+          不用切窗口、不用翻手机。查今天适不适合动工、看今晚美股有没有大事、遇事起一卦、放一首提神音乐，点一下就搞定。
+        </p>
+      </div>
+
+      <div class="module-tabs" role="tablist" aria-label="日常功能切换">
+        <button class="module-tab" type="button" role="tab" aria-selected="true" data-mod="0">
+          <span class="module-tab-num mono">01</span>
+          <span class="module-tab-name">万年历、天气与日程</span>
+        </button>
+        <button class="module-tab" type="button" role="tab" aria-selected="false" data-mod="1">
+          <span class="module-tab-num mono">02</span>
+          <span class="module-tab-name">美股大事日历</span>
+        </button>
+        <button class="module-tab" type="button" role="tab" aria-selected="false" data-mod="2">
+          <span class="module-tab-num mono">03</span>
+          <span class="module-tab-name">遇事占一卦</span>
+        </button>
+        <button class="module-tab" type="button" role="tab" aria-selected="false" data-mod="3">
+          <span class="module-tab-num mono">04</span>
+          <span class="module-tab-name">工作专注音乐</span>
+        </button>
+      </div>
+
+      <div class="module-stage">
+        <div class="media-frame">
+          <img id="mod-img" src="./images/feature-calendar.webp" alt="万年历、天气与日程预览" />
+        </div>
+        <div class="module-meta halo-wrap">
+          <h3 id="mod-title">万年历、黄历宜忌、实时天气和你的今日日程</h3>
+          <p id="mod-desc">
+            点开菜单栏就能看公农历、节气宜忌、离下次放假还有几天，还能顺手瞄一眼今天天气和 Mac 日历安排，也支持双月并排对照。
+          </p>
+          <div class="fact-list">
+            <div class="fact-row">
+              <span class="fact-key">随时能看</span>
+              <span id="mod-f1" class="fact-val">1901 – 2100 年公农历与节气</span>
+            </div>
+            <div class="fact-row">
+              <span class="fact-key">一并搞定</span>
+              <span id="mod-f2" class="fact-val">实时天气 · 放假倒计时 · 日程安排</span>
+            </div>
+            <div class="fact-row">
+              <span class="fact-key">不挡视线</span>
+              <span id="mod-f3" class="fact-val">点开就查，按 ESC 或点空白即收起</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <hr class="fade-hr" />
+
+    <!-- AI Rest & 30s Auto-Busy Simulator -->
+    <section id="simulator" class="section">
+      <div class="section-head">
+        <div class="halo-wrap">
+          <div class="section-kicker mono">02 / 提醒你歇一下，也懂你在忙</div>
+          <h2 class="section-title">提醒你休息，也尊重你在忙。</h2>
+        </div>
+        <p class="section-desc">
+          弹窗出现后若 30 秒内没空点，它会自动记作「忙死了」悄悄收起；如果正在投屏或开会，会提前静默不打扰。
+        </p>
+      </div>
+
+      <div class="sim-layout">
+        <div>
+          <div class="media-frame">
+            <video id="rest-video" src="./videos/chin-rest.mp4" autoplay loop muted playsinline preload="metadata"></video>
+          </div>
+          <div class="sim-video-list" role="group" aria-label="切换休息短片">
+            <button class="video-switch" type="button" data-video="./videos/chin-rest.mp4" aria-pressed="true">01 · 托腮片刻</button>
+            <button class="video-switch" type="button" data-video="./videos/restroom.mp4" aria-pressed="false">02 · 离开工位</button>
+            <button class="video-switch" type="button" data-video="./videos/nsdr.mp4" aria-pressed="false">03 · 深层微休</button>
+          </div>
+        </div>
+
+        <div class="halo-wrap">
+          <div class="section-kicker mono">现场试试 · 30 秒自动隐身</div>
+          <div id="sim-clock" class="sim-readout mono">00:30</div>
+          <div class="sim-track">
+            <div id="sim-fill" class="sim-fill" style="transform: scaleX(1);"></div>
+          </div>
+          <div class="sim-ticks" aria-hidden="true" id="sim-ticks"></div>
+          <div id="sim-status" class="sim-status">
+            正在写方案或赶进度时不用伸手关它：30 秒不点，它会自动懂你「忙死了」，悄悄退场。
+          </div>
+          <div class="sim-controls">
+            <button id="sim-start" class="sim-btn focal" type="button">开始休息</button>
+            <button id="sim-busy" class="sim-btn" type="button">忙死了</button>
+            <button id="sim-fast" class="sim-btn mono" type="button">跳至最后 2s</button>
+            <button id="sim-reset" class="sim-btn" type="button">重置 30s</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <hr class="fade-hr" />
+
+    <!-- Whole-Day Recovery Chapters -->
+    <section id="rhythm" class="section">
+      <div class="section-head">
+        <div class="halo-wrap">
+          <div class="section-kicker mono">03 / 照顾一整天的精力</div>
+          <h2 class="section-title">把喘息写进一整天的节奏。</h2>
+        </div>
+        <p class="section-desc">
+          不是冷冰冰的催命计时器，而是从工位微休、午后 20 分钟深层恢复到全天动作舒展的温和陪伴。
+        </p>
+      </div>
+
+      <div class="chapter-list">
+        <article class="chapter">
+          <div class="chapter-copy halo-wrap">
+            <div class="chapter-num mono">CHAPTER A · 易筋经十二式</div>
+            <h3>跟着慢呼吸引导舒展肩颈</h3>
+            <p>
+              跟着慢动作示范和轻声语音，按「4 秒吸气、6 秒呼气」伸展肩颈腰背，久坐两分钟就能缓过来。
+            </p>
+            <div class="breath-bar mono">
+              <span>呼吸引导节拍</span>
+              <span id="breath-phase" class="breath-phase">IN 04.0s</span>
+            </div>
+          </div>
+          <div class="media-frame">
+            <img src="./images/feature-yijinjing.webp" alt="易筋经十二式预览" />
+          </div>
+        </article>
+
+        <article class="chapter reverse">
+          <div class="chapter-copy halo-wrap">
+            <div class="chapter-num mono">CHAPTER B · 20 分钟午休充电</div>
+            <h3>528Hz 声景与极暗零打扰恢复</h3>
+            <p>
+              不用怕午睡越睡越沉。戴上耳机跟着 20 分钟轻柔引导与 528Hz 舒缓声景躺一会儿，醒来头脑清清爽爽。
+            </p>
+          </div>
+          <div class="media-frame">
+            <img src="./images/feature-lunch-nap.webp" alt="20 分钟午休充电预览" />
+          </div>
+        </article>
+
+        <article class="chapter">
+          <div class="chapter-copy halo-wrap">
+            <div class="chapter-num mono">CHAPTER C · 开会不尴尬，节奏看得见</div>
+            <h3>重要演示不弹窗，今天歇了几次一目了然</h3>
+            <p>
+              一旦你在投屏或共享屏幕，所有提醒立刻静默；今天歇了几次、忙了几次，自己心里清清楚楚。
+            </p>
+          </div>
+          <div class="media-frame">
+            <img src="./images/feature-rest-reminder.webp" alt="定时休息与节奏记录预览" />
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <hr class="fade-hr" />
+
+    <!-- Install & Gatekeeper -->
+    <section id="install" class="section">
+      <div class="section-head">
+        <div class="halo-wrap">
+          <div class="section-kicker mono">04 / 半分钟装好</div>
+          <h2 class="section-title">三步装好，打开就能用。</h2>
+        </div>
+        <p class="section-desc">
+          因为是个人免费开源软件，没有向苹果购买商业签名，第一次打开如果系统拦住提示“无法验证开发者”，打开终端粘贴下面这一行回车就能正常使用。
+        </p>
+      </div>
+
+      <div class="install-grid">
+        <div class="install-step">
+          <div class="install-step-num mono">STEP 01</div>
+          <h4>下载安装包</h4>
+          <p>点击下载最新的 <span class="mono">gofree.dmg</span>，打开后把图标拖进“应用程序”文件夹。</p>
+        </div>
+        <div class="install-step">
+          <div class="install-step-num mono">STEP 02</div>
+          <h4>终端一行放行</h4>
+          <p>如果首次双击被系统安全拦截，复制下方命令到“终端”回车即可打开。</p>
+        </div>
+        <div class="install-step">
+          <div class="install-step-num mono">STEP 03</div>
+          <h4>常驻屏幕上方</h4>
+          <p>打开后它会安静待在菜单栏，随时点开查日期、听音乐、占一卦或歇两分钟。</p>
+        </div>
+      </div>
+
+      <div class="cmd-line">
+        <code id="gatekeeper-cmd" class="cmd-code mono">xattr -dr com.apple.quarantine "/Applications/gofree.app"</code>
+        <button id="copy-cmd" class="sim-btn focal mono" type="button">复制命令</button>
+      </div>
+    </section>
+
+    <hr class="fade-hr" />
+
+    <!-- Closing -->
+    <section class="closing halo-wrap">
+      <h2>按下 ESC，把自由还给自己。</h2>
+      <p>
+        一个为长期在电脑前专注的你准备的小工具，免费、安静、始终留在菜单栏顶部。
+      </p>
+      <a class="btn-primary" href="https://github.com/blackstoneblackstone/gofree/releases/latest" target="_blank" rel="noopener">
+        <span>免费下载 gofree</span>
+        <span class="mono">→</span>
+      </a>
+    </section>
+
+    <footer>
+      <span>© 2026 gofree · 免费开源 · 适用 Apple 芯片 Mac（macOS 15 及以上）</span>
+      <span>
+        <a href="https://github.com/blackstoneblackstone/gofree" target="_blank" rel="noopener">GitHub</a>
+        &nbsp;·&nbsp;
+        <a href="./dinggao.html">光学实验页</a>
+        &nbsp;·&nbsp;
+        <a href="./index.html">经典首页</a>
+      </span>
+    </footer>
+  </main>
+
+  <script>
+    (() => {
+      "use strict";
+
+      /* ----------------------------------------------------------------------
+       * 1. Spring + Exponential Damping Motion Primitives
+       * -------------------------------------------------------------------- */
+      class SpringValue {
+        constructor(initial = 0, stiffness = 210, damping = 22) {
+          this.value = initial;
+          this.target = initial;
+          this.velocity = 0;
+          this.stiffness = stiffness;
+          this.damping = damping;
+        }
+        set(next) {
+          this.target = next;
+        }
+        impulse(v) {
+          this.velocity += v;
+        }
+        step(dt) {
+          const steps = Math.max(1, Math.ceil(dt / 0.016));
+          const subDt = Math.min(0.032, dt) / steps;
+          for (let i = 0; i < steps; i++) {
+            const force = (this.target - this.value) * this.stiffness;
+            const drag = this.velocity * this.damping;
+            this.velocity += (force - drag) * subDt;
+            this.value += this.velocity * subDt;
+          }
+          return this.value;
+        }
+      }
+
+      function expDamp(current, target, lambda, dt) {
+        return current + (target - current) * (1 - Math.exp(-lambda * Math.min(0.05, dt)));
+      }
+
+      function clamp(v, lo, hi) {
+        return Math.max(lo, Math.min(hi, v));
+      }
+
+      /* ----------------------------------------------------------------------
+       * 2. State & Mode Catalog
+       * -------------------------------------------------------------------- */
+      const MODES = [
+        { code: "01", label: "FREE", desc: "自由呼吸 · 拖动透镜随风滑翔", targetProgress: 0.72, readout: "FREE", icon: 0 },
+        { code: "02", label: "REST", desc: "远眺松绑 · 五分钟移开视线", targetProgress: 0.46, readout: "05:00", icon: 1 },
+        { code: "03", label: "NSDR", desc: "午后漂浮 · 528Hz 失重深休", targetProgress: 0.86, readout: "20:00", icon: 2 },
+        { code: "04", label: "QI",   desc: "舒展吐纳 · 4 秒吸气 / 6 秒呼气", targetProgress: 0.62, readout: "04:06", icon: 3 },
+        { code: "05", label: "ZEN",  desc: "纯粹放空 · 按下 ESC 把屏幕还给空气", targetProgress: 0.94, readout: "ESC", icon: 4 }
+      ];
+
+      const MODULE_DATA = [
+        {
+          img: "./images/feature-calendar.webp",
+          alt: "万年历、天气与日程预览",
+          title: "万年历、黄历宜忌、实时天气和你的今日日程",
+          desc: "点开菜单栏就能看公农历、节气宜忌、离下次放假还有几天，还能顺手瞄一眼今天天气和 Mac 日历安排，也支持双月并排对照。",
+          f1: "1901 – 2100 年公农历与节气",
+          f2: "实时天气 · 放假倒计时 · 日程安排",
+          f3: "点开就查，按 ESC 或点空白即收起"
+        },
+        {
+          img: "./images/feature-market.webp",
+          alt: "美股大事日历预览",
+          title: "美股休市、议息会议、CPI 与财报日直接标在日历上",
+          desc: "不用到处翻财经日程。美股休市、FOMC 议息、CPI、期权到期和重要财报日直接点亮在日历格里，鼠标停在指标上就能看懂它对大盘意味着什么。",
+          f1: "休市 · 议息 · CPI · 财报",
+          f2: "悬停指标看懂大白话行情影响",
+          f3: "一眼扫清全月关键金融节点"
+        },
+        {
+          img: "./images/feature-divine.webp",
+          alt: "遇事占一卦预览",
+          title: "遇到纠结拿不定主意时，亲手掷一卦理清思路",
+          desc: "支持高岛易断、铜钱、蓍草三种传统起卦方式，亲手在画面上掷出立体卦象并对照古籍原文，也能请 AI 顺手帮你梳理一下心绪。",
+          f1: "高岛易断 · 铜钱 · 蓍草起卦",
+          f2: "立体掷卦 + 六十四卦古籍对照",
+          f3: "可选 AI 结合近况温和分析"
+        },
+        {
+          img: "./images/feature-focus-music.webp",
+          alt: "工作专注音乐预览",
+          title: "不用切出工作流，顺手放一首帮你定神的歌",
+          desc: "支持播放自己电脑里的本地歌单，也可以把喜欢的 YouTube 专注音乐存下来断网慢慢听，从顶部菜单栏一键暂停或切换下一首。",
+          f1: "本地歌单 + 喜欢的在线曲目离线存",
+          f2: "一首歌的时间进入深度专注状态",
+          f3: "菜单栏一键暂停、切歌与调音量"
+        }
+      ];
+
+      const state = {
+        stage: "dark",
+        themeSpring: new SpringValue(0, 150, 20),
+        modeIndex: 0,
+        progressSpring: new SpringValue(MODES[0].targetProgress, 180, 19),
+        pressSpring: new SpringValue(0, 320, 22),
+        freeMode: false,
+        freeSpring: new SpringValue(0, 140, 18),
+        dragging: false,
+        dragMoved: false,
+        dragStartX: 0,
+        dragStartY: 0,
+        dragTargetX: 0,
+        dragTargetY: 0,
+        flingOffsetX: 0,
+        flingOffsetY: 0,
+        flingVelX: 0,
+        flingVelY: 0,
+        scrollProgress: 0,
+        scrollTarget: 0,
+        scrollDamped: 0,
+        pointerActive: false,
+        lastPointerTime: 0,
+        pointerX: window.innerWidth * 0.72,
+        pointerY: window.innerHeight * 0.45,
+        lensX: window.innerWidth * 0.72,
+        lensY: window.innerHeight * 0.45,
+        lensVelX: 0,
+        lensVelY: 0,
+        lensRadius: 148,
+        dialScale: 1,
+        heroFade: 1
+      };
+
+      const rootEl = document.documentElement;
+      const glCanvas = document.getElementById("gl-canvas");
+      const uiCanvas = document.getElementById("ui-canvas");
+      const heroAnchor = document.getElementById("hero-lens-anchor");
+      const dialDescEl = document.getElementById("dial-mode-desc");
+
+      /* ----------------------------------------------------------------------
+       * 3. WebGL2 Optical Refraction & Chromatic Dispersion Stage
+       * -------------------------------------------------------------------- */
+      const gl = glCanvas.getContext("webgl2", {
+        alpha: false,
+        antialias: false,
+        powerPreference: "high-performance"
+      });
+      window.__DINGGAO_WEBGL2 = Boolean(gl);
+
+      const VERT_SRC = `#version 300 es
+        in vec2 aPos;
+        out vec2 vUv;
+        void main() {
+          vUv = aPos * 0.5 + 0.5;
+          gl_Position = vec4(aPos, 0.0, 1.0);
+        }
+      `;
+
+      const FRAG_SRC = `#version 300 es
+        precision highp float;
+        in vec2 vUv;
+        out vec4 fragColor;
+
+        uniform vec2  uRes;
+        uniform float uTime;
+        uniform float uLoop;
+        uniform float uScroll;
+        uniform float uTheme;
+        uniform vec2  uLensPos;
+        uniform vec2  uLensVel;
+        uniform float uLensRadius;
+        uniform float uPress;
+        uniform float uProgress;
+        uniform float uHeroFade;
+
+        #define PI 3.14159265359
+        #define TAU 6.28318530718
+
+        float hash21(vec2 p) {
+          p = fract(p * vec2(123.34, 456.21));
+          p += dot(p, p + 45.32);
+          return fract(p.x * p.y);
+        }
+
+        // Open-air flowing currents (zero rigid grid cage; silky domain-warped wind sheets)
+        vec3 sampleSubstrate(vec2 fragPx, float themeMix, float loopPhase, float scrollPx) {
+          vec2 p = fragPx + vec2(0.0, scrollPx * 0.28);
+          float phase = loopPhase * TAU;
+
+          vec3 darkBase  = vec3(0.0431, 0.0431, 0.0627); // #0B0B10
+          vec3 lightBase = vec3(0.9725, 0.9765, 0.9843); // #F8F9FB
+          vec3 base = mix(darkBase, lightBase, themeMix);
+
+          // Open-sky zenith luminance gradient
+          vec2 uvNorm = fragPx / max(vec2(1.0), uRes);
+          float zenith = smoothstep(1.15, -0.1, uvNorm.y);
+          base += mix(vec3(0.014, 0.015, 0.024), vec3(0.022, 0.022, 0.018), themeMix) * zenith;
+
+          // Organic curled wind drift
+          vec2 warp = vec2(
+            sin(p.y * 0.0024 + phase),
+            cos(p.x * 0.0021 - phase)
+          ) * 58.0;
+          vec2 q = p + warp;
+
+          float sheet1 = smoothstep(-0.35, 0.95, sin((q.x * 0.0036 - q.y * 0.0029) - phase));
+          float sheet2 = smoothstep(-0.15, 1.0, cos((q.x * 0.0054 + q.y * 0.0041) + phase));
+          float filament = smoothstep(0.985, 1.0, abs(sin((q.x * 0.0019 - q.y * 0.0025) + phase * 0.5)));
+
+          vec3 col = base;
+          col += mix(vec3(0.026, 0.018, 0.016), vec3(-0.016, -0.018, -0.020), themeMix) * sheet1 * 0.58;
+          col += mix(vec3(0.032, 0.015, 0.010), vec3(-0.010, -0.014, -0.018), themeMix) * sheet2 * 0.34;
+          col = mix(col, mix(vec3(1.0, 0.447, 0.220), vec3(0.878, 0.278, 0.063), themeMix), filament * mix(0.13, 0.075, themeMix));
+
+          return col;
+        }
+
+        void main() {
+          vec2 fragPx = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y);
+          float dprRadius = max(24.0, uLensRadius);
+          vec2 delta = fragPx - uLensPos;
+
+          // Velocity-coupled subtle stretch
+          float speed = length(uLensVel);
+          vec2 velDir = speed > 0.001 ? uLensVel / speed : vec2(1.0, 0.0);
+          float stretch = clamp(speed * 0.00028, 0.0, 0.14);
+          vec2 along = dot(delta, velDir) * velDir;
+          vec2 perp = delta - along;
+          vec2 warpedDelta = along / (1.0 + stretch) + perp * (1.0 + stretch * 0.35);
+
+          float dist = length(warpedDelta);
+          float normR = dist / dprRadius;
+
+          // Base substrate sample
+          vec3 bg = sampleSubstrate(fragPx, uTheme, uLoop, uScroll);
+
+          // 1) Two-layer physical shadow under glass dome:
+          //    Layer A: broad neutral ambient shadow
+          vec2 ambOffset = vec2(0.0, dprRadius * 0.16);
+          float dAmb = length(warpedDelta - ambOffset) / (dprRadius * 1.12);
+          float ambShadow = exp(-dAmb * dAmb * 2.1) * mix(0.46, 0.16, uTheme);
+
+          //    Layer B: transmitted caustic shadow offset subtly downward-right
+          vec2 coolOffset = vec2(dprRadius * 0.07, dprRadius * 0.22);
+          float dCool = length(warpedDelta - coolOffset) / (dprRadius * 0.98);
+          float coolShadow = exp(-dCool * dCool * 3.0) * mix(0.22, 0.12, uTheme);
+          vec3 coolTint = mix(vec3(0.58, 0.20, 0.06), vec3(0.96, 0.42, 0.18), uTheme);
+
+          vec3 underGlass = bg * (1.0 - ambShadow) + (coolTint - bg * 0.15) * coolShadow * mix(0.45, 0.30, uTheme);
+
+          // 2) Glass dome refraction + RGB chromatic dispersion (true Snell-style displacement)
+          float domeMask = smoothstep(1.015, 0.975, normR);
+          if (domeMask > 0.001) {
+            float rClamped = min(normR, 0.999);
+            float z = sqrt(max(0.0, 1.0 - rClamped * rClamped));
+            vec3 normal = normalize(vec3(warpedDelta / dprRadius, z * (1.32 - uPress * 0.22)));
+            vec3 viewDir = vec3(0.0, 0.0, -1.0);
+
+            vec3 refrR = refract(viewDir, normal, 1.0 / 1.468);
+            vec3 refrG = refract(viewDir, normal, 1.0 / 1.495);
+            vec3 refrB = refract(viewDir, normal, 1.0 / 1.525);
+
+            float dispStrength = dprRadius * (0.34 + 0.10 * uPress);
+            float sR = sampleSubstrate(fragPx + refrR.xy * dispStrength, uTheme, uLoop, uScroll).r;
+            float sG = sampleSubstrate(fragPx + refrG.xy * dispStrength, uTheme, uLoop, uScroll).g;
+            float sB = sampleSubstrate(fragPx + refrB.xy * dispStrength, uTheme, uLoop, uScroll).b;
+            vec3 refracted = vec3(sR, sG, sB);
+
+            // Subtle crisp optical specular sheen (warm highlight to flame-orange edge Fresnel)
+            float fresnel = pow(1.0 - max(0.0, normal.z), 3.4);
+            vec3 lightVec = normalize(vec3(-0.48, -0.62, 0.62));
+            float spec = pow(max(0.0, dot(reflect(lightVec, normal), -viewDir)), 36.0);
+
+            // Single focal edge accent (flame-orange at arc endpoint)
+            float angle = atan(warpedDelta.y, warpedDelta.x);
+            float normAngle = fract((angle + PI * 0.5) / TAU);
+            float arcHead = exp(-pow(min(abs(normAngle - uProgress), 1.0 - abs(normAngle - uProgress)) * 12.0, 2.0));
+
+            vec3 glassBody = mix(refracted, mix(vec3(0.09, 0.09, 0.12), vec3(0.995, 0.992, 0.99), uTheme), 0.14);
+            vec3 edgeCol = mix(vec3(1.0, 0.447, 0.220), vec3(0.878, 0.278, 0.063), 0.35 + 0.65 * arcHead);
+
+            glassBody += edgeCol * fresnel * (0.28 + 0.55 * arcHead * uHeroFade);
+            glassBody += vec3(1.0, 0.96, 0.93) * spec * mix(0.26, 0.44, uTheme);
+
+            underGlass = mix(underGlass, glassBody, domeMask);
+          }
+
+          // Fine dither against banding
+          float grain = (hash21(fragPx + uTime * 7.13) - 0.5) * 0.0045;
+          fragColor = vec4(clamp(underGlass + grain, 0.0, 1.0), 1.0);
+        }
+      `;
+
+      let program = null;
+      let uniforms = {};
+      if (gl) {
+        const compile = (type, src) => {
+          const sh = gl.createShader(type);
+          gl.shaderSource(sh, src);
+          gl.compileShader(sh);
+          if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
+            console.error(gl.getShaderInfoLog(sh));
+            return null;
+          }
+          return sh;
+        };
+        const vs = compile(gl.VERTEX_SHADER, VERT_SRC);
+        const fs = compile(gl.FRAGMENT_SHADER, FRAG_SRC);
+        if (vs && fs) {
+          program = gl.createProgram();
+          gl.attachShader(program, vs);
+          gl.attachShader(program, fs);
+          gl.linkProgram(program);
+          const buf = gl.createBuffer();
+          gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+          gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+          const aPos = gl.getAttribLocation(program, "aPos");
+          gl.enableVertexAttribArray(aPos);
+          gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
+          ["uRes", "uTime", "uLoop", "uScroll", "uTheme", "uLensPos", "uLensVel", "uLensRadius", "uPress", "uProgress", "uHeroFade"].forEach((name) => {
+            uniforms[name] = gl.getUniformLocation(program, name);
+          });
+        }
+      }
+
+      /* ----------------------------------------------------------------------
+       * 4. Canvas 2D Layered HUD: Rhythmic Ticks, Tabular Readout, Icons, Halo
+       * -------------------------------------------------------------------- */
+      const ctx = uiCanvas.getContext("2d");
+
+      function drawTextHalo(cx, cy, rx, ry, tMix) {
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.scale(1, ry / rx);
+        const g = ctx.createRadialGradient(0, 0, 0, 0, 0, rx);
+        if (tMix < 0.5) {
+          g.addColorStop(0, "rgba(11, 11, 16, 0.64)");
+          g.addColorStop(0.65, "rgba(11, 11, 16, 0.30)");
+          g.addColorStop(1, "rgba(11, 11, 16, 0)");
+        } else {
+          g.addColorStop(0, "rgba(248, 249, 251, 0.68)");
+          g.addColorStop(0.65, "rgba(248, 249, 251, 0.30)");
+          g.addColorStop(1, "rgba(248, 249, 251, 0)");
+        }
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(0, 0, rx, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function drawTabularText(text, cx, cy, charAdvance) {
+        const chars = Array.from(text);
+        const startX = cx - ((chars.length - 1) * charAdvance) * 0.5;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        for (let i = 0; i < chars.length; i++) {
+          ctx.fillText(chars[i], startX + i * charAdvance, cy);
+        }
+      }
+
+      function drawModeIcon(idx, cx, cy, s, color) {
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.strokeStyle = color;
+        ctx.fillStyle = color;
+        ctx.lineWidth = 1.6;
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+        ctx.beginPath();
+        if (idx === 0) {
+          // Open soaring wings silhouette
+          ctx.moveTo(-s * 0.56, s * 0.14);
+          ctx.quadraticCurveTo(-s * 0.28, -s * 0.36, 0, s * 0.02);
+          ctx.quadraticCurveTo(s * 0.28, -s * 0.36, s * 0.56, s * 0.14);
+          ctx.stroke();
+        } else if (idx === 1) {
+          ctx.moveTo(-s * 0.52, 0);
+          ctx.quadraticCurveTo(0, -s * 0.42, s * 0.52, 0);
+          ctx.quadraticCurveTo(0, s * 0.42, -s * 0.52, 0);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(0, 0, s * 0.14, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (idx === 2) {
+          ctx.arc(s * 0.08, 0, s * 0.42, Math.PI * 0.32, Math.PI * 1.68, false);
+          ctx.stroke();
+        } else if (idx === 3) {
+          for (let i = -1; i <= 1; i++) {
+            const x = i * s * 0.28;
+            ctx.moveTo(x, s * 0.26);
+            ctx.lineTo(x, -s * 0.26);
+          }
+          ctx.stroke();
+        } else {
+          ctx.moveTo(-s * 0.45, 0);
+          ctx.lineTo(s * 0.45, 0);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(0, 0, s * 0.11, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      function drawRightScrollScale(w, h, scrollProg, tMix) {
+        if (w < 820) return;
+        const xRight = w - 24;
+        const total = 45;
+        const scaleH = Math.min(340, h * 0.44);
+        const topY = (h - scaleH) * 0.5;
+        const activeIdx = scrollProg * total;
+
+        for (let i = 0; i <= total; i++) {
+          const u = i / total;
+          const y = topY + u * scaleH;
+          const endFade = Math.sin(u * Math.PI); // 0 at ends, 1 in middle
+          const isFifth = i % 5 === 0;
+          const distToActive = Math.abs(i - activeIdx);
+          const focus = Math.max(0, 1 - distToActive / 2.2);
+
+          const tickLen = (isFifth ? 14 : 7) + focus * 8;
+          let alpha = (isFifth ? 0.55 : 0.24) * (0.18 + 0.82 * endFade);
+          alpha = Math.max(alpha, focus * 0.95);
+
+          if (focus > 0.45) {
+            ctx.strokeStyle = tMix < 0.5 ? `rgba(255, 114, 56, ${alpha})` : `rgba(224, 71, 16, ${alpha})`;
+          } else {
+            ctx.strokeStyle = tMix < 0.5 ? `rgba(247, 247, 250, ${alpha})` : `rgba(11, 11, 16, ${alpha})`;
+          }
+          ctx.lineWidth = isFifth || focus > 0.45 ? 1.5 : 1;
+          ctx.beginPath();
+          ctx.moveTo(xRight - tickLen, y);
+          ctx.lineTo(xRight, y);
+          ctx.stroke();
+        }
+
+        // Single flame-orange focal cursor dot + tabular percentage
+        const curY = topY + scrollProg * scaleH;
+        ctx.fillStyle = tMix < 0.5 ? "#FF5A1F" : "#E04710";
+        ctx.beginPath();
+        ctx.arc(xRight - 27, curY, 2.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        const pctStr = String(Math.round(scrollProg * 100)).padStart(3, "0") + "%";
+        ctx.font = `500 10px ${getComputedStyle(rootEl).getPropertyValue("--font-mono")}`;
+        ctx.fillStyle = tMix < 0.5 ? "rgba(247, 247, 250, 0.54)" : "rgba(11, 11, 16, 0.54)";
+        ctx.textAlign = "right";
+        ctx.textBaseline = "middle";
+        ctx.fillText(pctStr, xRight - 35, curY);
+      }
+
+      const WIND_MOTES = Array.from({ length: 28 }, (_, i) => ({
+        x: ((i * 73 + 19) % 100) / 100,
+        y: ((i * 41 + 7) % 100) / 100,
+        speed: 0.026 + (i % 5) * 0.011,
+        len: 10 + (i % 4) * 7,
+        alpha: 0.10 + (i % 6) * 0.045,
+        warm: i % 9 === 0
+      }));
+
+      function drawWindMotes(w, h, dt, lx, ly, r, vx, vy, tMix) {
+        const deflectR = r * 1.42;
+        ctx.save();
+        ctx.lineCap = "round";
+        ctx.lineWidth = 1.1;
+        for (let i = 0; i < WIND_MOTES.length; i++) {
+          const m = WIND_MOTES[i];
+          m.x = (m.x + m.speed * dt * 0.55) % 1.0;
+          m.y = (m.y - m.speed * dt * 0.72 + 1.0) % 1.0;
+
+          let px = m.x * w;
+          let py = m.y * h;
+          const dx = px - lx;
+          const dy = py - ly;
+          const dist = Math.hypot(dx, dy);
+          if (dist < deflectR && dist > 1) {
+            const push = (1 - dist / deflectR) * 32;
+            px += (dx / dist) * push;
+            py += (dy / dist) * push;
+          }
+
+          const dirX = 0.62 + clamp(vx * 0.00025, -0.35, 0.35);
+          const dirY = -0.78 + clamp(vy * 0.00025, -0.35, 0.35);
+          const norm = Math.hypot(dirX, dirY) || 1;
+          const sx = (dirX / norm) * m.len;
+          const sy = (dirY / norm) * m.len;
+
+          if (m.warm) {
+            ctx.strokeStyle = tMix < 0.5 ? `rgba(255, 114, 56, ${m.alpha * 1.45})` : `rgba(224, 71, 16, ${m.alpha * 1.25})`;
+          } else {
+            ctx.strokeStyle = tMix < 0.5 ? `rgba(247, 247, 250, ${m.alpha})` : `rgba(11, 11, 16, ${m.alpha * 0.85})`;
+          }
+          ctx.beginPath();
+          ctx.moveTo(px - sx * 0.5, py - sy * 0.5);
+          ctx.lineTo(px + sx * 0.5, py + sy * 0.5);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      function renderCanvasUI(w, h, dt, lx, ly, r, progress, tMix, loopPhase, fade, freeMix) {
+        ctx.clearRect(0, 0, w, h);
+        drawWindMotes(w, h, dt, lx, ly, r, state.lensVelX, state.lensVelY, tMix);
+
+        if (freeMix < 0.96) {
+          ctx.save();
+          ctx.globalAlpha = 1 - freeMix;
+          drawRightScrollScale(w, h, state.scrollDamped, tMix);
+          ctx.restore();
+        }
+
+        const hudAlpha = Math.max(fade, freeMix);
+        if (hudAlpha < 0.04) return;
+        ctx.save();
+        ctx.globalAlpha = hudAlpha;
+
+        // Soft contrast halo behind moving background before drawing dial typography
+        drawTextHalo(lx, ly, r * 0.78, r * 0.78, tMix);
+
+        // Open-bottom 260deg soaring wing arc (140deg -> 400deg clockwise; wide 100deg sky gap at bottom)
+        const startA = Math.PI * 0.778;
+        const spanA = Math.PI * 1.444;
+        const tickCount = 50;
+        const innerBase = r + 13;
+        for (let i = 0; i <= tickCount; i++) {
+          const frac = i / tickCount;
+          const angle = startA + frac * spanA;
+          const endFade = Math.sin(frac * Math.PI); // smoothly fades to 0 at both open wingtips
+          const isFifth = i % 5 === 0;
+          const len = isFifth ? 13 : 5.5;
+          const active = frac <= progress;
+          const nearHead = Math.abs(frac - progress) < 0.045;
+
+          let stroke;
+          if (nearHead) {
+            stroke = tMix < 0.5 ? `rgba(255, 114, 56, ${0.95 * (0.2 + 0.8 * endFade)})` : `rgba(224, 71, 16, ${0.95 * (0.2 + 0.8 * endFade)})`;
+          } else if (active) {
+            stroke = tMix < 0.5
+              ? `rgba(247, 247, 250, ${(isFifth ? 0.72 : 0.36) * (0.15 + 0.85 * endFade)})`
+              : `rgba(11, 11, 16, ${(isFifth ? 0.66 : 0.32) * (0.15 + 0.85 * endFade)})`;
+          } else {
+            stroke = tMix < 0.5
+              ? `rgba(247, 247, 250, ${(isFifth ? 0.25 : 0.11) * (0.15 + 0.85 * endFade)})`
+              : `rgba(11, 11, 16, ${(isFifth ? 0.22 : 0.10) * (0.15 + 0.85 * endFade)})`;
+          }
+
+          ctx.strokeStyle = stroke;
+          ctx.lineWidth = isFifth ? 1.5 : 1;
+          ctx.beginPath();
+          ctx.moveTo(lx + Math.cos(angle) * innerBase, ly + Math.sin(angle) * innerBase);
+          ctx.lineTo(lx + Math.cos(angle) * (innerBase + len), ly + Math.sin(angle) * (innerBase + len));
+          ctx.stroke();
+        }
+
+        // Single focal progress arc + flame-orange glowing tip dot along the 260deg wing span
+        const endA = startA + progress * spanA;
+        const arcR = r + 4;
+        const arcGrad = ctx.createLinearGradient(
+          lx + Math.cos(startA) * arcR,
+          ly + Math.sin(startA) * arcR,
+          lx + Math.cos(endA) * arcR,
+          ly + Math.sin(endA) * arcR
+        );
+        if (tMix < 0.5) {
+          arcGrad.addColorStop(0, "rgba(255, 114, 56, 0.22)");
+          arcGrad.addColorStop(1, "#FF5A1F");
+        } else {
+          arcGrad.addColorStop(0, "rgba(255, 114, 56, 0.28)");
+          arcGrad.addColorStop(1, "#E04710");
+        }
+        ctx.strokeStyle = arcGrad;
+        ctx.lineWidth = 2.2;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.arc(lx, ly, arcR, startA, endA);
+        ctx.stroke();
+
+        const tipX = lx + Math.cos(endA) * arcR;
+        const tipY = ly + Math.sin(endA) * arcR;
+        ctx.fillStyle = tMix < 0.5 ? "#FF7238" : "#E04710";
+        ctx.beginPath();
+        ctx.arc(tipX, tipY, 3.8, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Inside glass dome: geometric icon + fixed-column tabular readout + subtle mode code
+        const mode = MODES[state.modeIndex];
+        const fgMain = tMix < 0.5 ? "rgba(247, 247, 250, 0.94)" : "rgba(11, 11, 16, 0.92)";
+        const fgSub  = tMix < 0.5 ? "rgba(247, 247, 250, 0.56)" : "rgba(11, 11, 16, 0.54)";
+        const accent = tMix < 0.5 ? "#FF5A1F" : "#E04710";
+
+        drawModeIcon(mode.icon, lx, ly - r * 0.27, 22, accent);
+
+        ctx.font = `500 ${Math.round(r * 0.28)}px "SF Mono", "JetBrains Mono", ui-monospace, monospace`;
+        ctx.fillStyle = fgMain;
+        drawTabularText(mode.readout, lx, ly + r * 0.04, r * 0.165);
+
+        ctx.font = `500 11px "SF Mono", "JetBrains Mono", ui-monospace, monospace`;
+        ctx.fillStyle = fgSub;
+        drawTabularText(`${mode.code} ${mode.label}`, lx, ly + r * 0.34, 7.6);
+
+        // Seamless 5s breath marker along inner equator
+        const breath = 0.5 + 0.5 * Math.sin(loopPhase * Math.PI * 2);
+        ctx.strokeStyle = tMix < 0.5 ? `rgba(255, 114, 56, ${0.14 + breath * 0.18})` : `rgba(224, 71, 16, ${0.14 + breath * 0.18})`;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(lx - r * 0.34, ly + r * 0.20);
+        ctx.lineTo(lx + r * 0.34, ly + r * 0.20);
+        ctx.stroke();
+
+        // Quiet whisper at bottom when in ESC Zen free mode
+        if (freeMix > 0.15) {
+          ctx.globalAlpha = freeMix * 0.72;
+          drawTextHalo(w * 0.5, h - 52, 220, 26, tMix);
+          ctx.font = `400 12px ${getComputedStyle(rootEl).getPropertyValue("--font-sans")}`;
+          ctx.fillStyle = fgSub;
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText("纯粹放空模式 · 自由拖动或抛甩透镜 · 按 ESC 或双击返回", w * 0.5, h - 52);
+        }
+
+        ctx.restore();
+      }
+
+      /* ----------------------------------------------------------------------
+       * 5. Resize & Pointer / Scroll Binding
+       * -------------------------------------------------------------------- */
+      let dpr = Math.min(2, window.devicePixelRatio || 1);
+      function resizeCanvases() {
+        dpr = Math.min(2, window.devicePixelRatio || 1);
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        glCanvas.width = Math.round(w * dpr);
+        glCanvas.height = Math.round(h * dpr);
+        uiCanvas.width = Math.round(w * dpr);
+        uiCanvas.height = Math.round(h * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        if (gl) gl.viewport(0, 0, glCanvas.width, glCanvas.height);
+      }
+      window.addEventListener("resize", resizeCanvases);
+      resizeCanvases();
+
+      function setMode(idx) {
+        state.modeIndex = ((idx % MODES.length) + MODES.length) % MODES.length;
+        const mode = MODES[state.modeIndex];
+        state.progressSpring.set(mode.targetProgress);
+        state.pressSpring.impulse(3.2);
+        dialDescEl.textContent = mode.desc;
+        document.querySelectorAll(".mode-trigger").forEach((btn, i) => {
+          btn.setAttribute("aria-pressed", String(i === state.modeIndex));
+        });
+      }
+
+      document.querySelectorAll(".mode-trigger").forEach((btn) => {
+        btn.addEventListener("click", () => setMode(Number(btn.dataset.mode)));
+      });
+
+      function toggleFreeMode(next) {
+        state.freeMode = typeof next === "boolean" ? next : !state.freeMode;
+        rootEl.setAttribute("data-free", state.freeMode ? "true" : "false");
+        state.freeSpring.set(state.freeMode ? 1 : 0);
+        state.pressSpring.impulse(2.6);
+      }
+
+      document.getElementById("free-mode-btn").addEventListener("click", (e) => {
+        e.stopPropagation();
+        toggleFreeMode(true);
+      });
+
+      window.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+          toggleFreeMode();
+        }
+      });
+
+      function beginDrag(e) {
+        state.dragging = true;
+        state.dragMoved = false;
+        state.dragStartX = e.clientX;
+        state.dragStartY = e.clientY;
+        state.dragTargetX = e.clientX;
+        state.dragTargetY = e.clientY;
+        state.pressSpring.set(1);
+        state.pointerActive = true;
+        state.lastPointerTime = performance.now();
+      }
+
+      heroAnchor.addEventListener("pointerdown", beginDrag);
+      glCanvas.addEventListener("pointerdown", (e) => {
+        if (state.freeMode) beginDrag(e);
+      });
+      glCanvas.addEventListener("dblclick", () => {
+        if (state.freeMode) toggleFreeMode(false);
+      });
+
+      heroAnchor.addEventListener("click", () => {
+        if (!state.dragMoved) {
+          setMode(state.modeIndex + 1);
+        }
+      });
+
+      window.addEventListener("pointermove", (e) => {
+        state.pointerX = e.clientX;
+        state.pointerY = e.clientY;
+        state.pointerActive = true;
+        state.lastPointerTime = performance.now();
+        if (state.dragging) {
+          if (Math.hypot(e.clientX - state.dragStartX, e.clientY - state.dragStartY) > 8) {
+            state.dragMoved = true;
+          }
+          state.dragTargetX = e.clientX;
+          state.dragTargetY = e.clientY;
+        }
+      }, { passive: true });
+
+      window.addEventListener("pointerup", () => {
+        if (state.dragging) {
+          state.flingVelX = state.lensVelX * 0.42;
+          state.flingVelY = state.lensVelY * 0.42;
+          state.dragging = false;
+        }
+        state.pressSpring.set(0);
+        state.pointerActive = false;
+      }, { passive: true });
+
+      window.addEventListener("scroll", () => {
+        const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+        state.scrollTarget = clamp(window.scrollY / maxScroll, 0, 1);
+      }, { passive: true });
+
+      // Theme toggle
+      const stageToggle = document.getElementById("stage-toggle");
+      const stageLabel = document.getElementById("stage-label");
+      function applyStage(next) {
+        state.stage = next;
+        rootEl.setAttribute("data-stage", next);
+        state.themeSpring.set(next === "light" ? 1 : 0);
+        stageLabel.textContent = next === "light" ? "浅色" : "深色";
+      }
+      stageToggle.addEventListener("click", () => {
+        applyStage(state.stage === "dark" ? "light" : "dark");
+      });
+
+      /* ----------------------------------------------------------------------
+       * 6. Module Switcher, AI Video Switcher, 30s Auto-Busy Simulator, Breath
+       * -------------------------------------------------------------------- */
+      const modImg = document.getElementById("mod-img");
+      const modTitle = document.getElementById("mod-title");
+      const modDesc = document.getElementById("mod-desc");
+      const modF1 = document.getElementById("mod-f1");
+      const modF2 = document.getElementById("mod-f2");
+      const modF3 = document.getElementById("mod-f3");
+
+      document.querySelectorAll(".module-tab").forEach((tab) => {
+        tab.addEventListener("click", () => {
+          const i = Number(tab.dataset.mod);
+          const d = MODULE_DATA[i];
+          document.querySelectorAll(".module-tab").forEach((t) => {
+            t.setAttribute("aria-selected", String(t === tab));
+          });
+          modImg.src = d.img;
+          modImg.alt = d.alt;
+          modTitle.textContent = d.title;
+          modDesc.textContent = d.desc;
+          modF1.textContent = d.f1;
+          modF2.textContent = d.f2;
+          modF3.textContent = d.f3;
+        });
+      });
+
+      const restVideo = document.getElementById("rest-video");
+      document.querySelectorAll(".video-switch").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".video-switch").forEach((b) => {
+            b.setAttribute("aria-pressed", String(b === btn));
+          });
+          restVideo.src = btn.dataset.video;
+          restVideo.play().catch(() => {});
+        });
+      });
+
+      // Build rhythmic ticks (every 5th major) for 30s simulator
+      const simTicksEl = document.getElementById("sim-ticks");
+      for (let i = 0; i <= 30; i++) {
+        const div = document.createElement("div");
+        div.className = "sim-tick" + (i % 5 === 0 ? " major" : "");
+        simTicksEl.appendChild(div);
+      }
+
+      const simClock = document.getElementById("sim-clock");
+      const simFill = document.getElementById("sim-fill");
+      const simStatus = document.getElementById("sim-status");
+      let simRemain = 30.0;
+      let simState = "counting"; // counting | paused | autoBusy | manualStart | manualBusy
+
+      function updateSimUI() {
+        const secs = Math.max(0, Math.ceil(simRemain));
+        simClock.textContent = "00:" + String(secs).padStart(2, "0");
+        simFill.style.transform = `scaleX(${clamp(simRemain / 30.0, 0, 1)})`;
+      }
+
+      document.getElementById("sim-start").addEventListener("click", () => {
+        simState = "manualStart";
+        simStatus.textContent = "已开始休息：跟着画面松一松肩颈和眼睛，这两分钟只属于你自己。";
+      });
+      document.getElementById("sim-busy").addEventListener("click", () => {
+        simState = "manualBusy";
+        simStatus.textContent = "收到，你先忙：弹窗立刻收起，等下一轮再来轻轻提醒你。";
+      });
+      document.getElementById("sim-fast").addEventListener("click", () => {
+        simState = "counting";
+        simRemain = 2.2;
+        simStatus.textContent = "模拟你正在忙没空点：2 秒后它会安静退场，不打断你的思路。";
+        updateSimUI();
+      });
+      document.getElementById("sim-reset").addEventListener("click", () => {
+        simState = "counting";
+        simRemain = 30.0;
+        simStatus.textContent = "正在写方案或赶进度时不用伸手关它：30 秒不点，它会自动懂你「忙死了」，悄悄退场。";
+        updateSimUI();
+      });
+
+      // Tabular counter reveal on scroll
+      const countEls = document.querySelectorAll("[data-count]");
+      const countObserver = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting || entry.target.dataset.counted) return;
+          entry.target.dataset.counted = "1";
+          const targetVal = Number(entry.target.dataset.count);
+          const start = performance.now();
+          const duration = 680;
+          const stepCount = (now) => {
+            const p = clamp((now - start) / duration, 0, 1);
+            const eased = 1 - Math.pow(1 - p, 3);
+            entry.target.textContent = String(Math.round(targetVal * eased));
+            if (p < 1) requestAnimationFrame(stepCount);
+          };
+          requestAnimationFrame(stepCount);
+        });
+      }, { threshold: 0.35 });
+      countEls.forEach((el) => countObserver.observe(el));
+
+      // Gatekeeper copy
+      const copyBtn = document.getElementById("copy-cmd");
+      copyBtn.addEventListener("click", () => {
+        const txt = document.getElementById("gatekeeper-cmd").textContent;
+        if (navigator.clipboard) {
+          navigator.clipboard.writeText(txt).catch(() => {});
+        }
+        copyBtn.textContent = "已复制";
+        setTimeout(() => {
+          copyBtn.textContent = "复制命令";
+        }, 1800);
+      });
+
+      /* ----------------------------------------------------------------------
+       * 7. Unified 60fps Animation Loop (5.0s Loop + Exponential Damping + Spring)
+       * -------------------------------------------------------------------- */
+      const breathEl = document.getElementById("breath-phase");
+      let lastTime = performance.now();
+
+      function frame(now) {
+        const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
+        lastTime = now;
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        const loopPhase = (now * 0.001 % 5.0) / 5.0; // Seamless 5.0s idle cycle
+
+        // Scroll exponential damping
+        state.scrollDamped = expDamp(state.scrollDamped, state.scrollTarget, 10, dt);
+
+        const freeMix = clamp(state.freeSpring.step(dt), 0, 1);
+
+        // Compute anchor rect for Hero optical dial; floats unbound to center in ESC Zen mode
+        const anchorRect = heroAnchor.getBoundingClientRect();
+        const heroVisible = clamp((anchorRect.bottom - 100) / Math.max(200, anchorRect.height), 0, 1);
+        state.heroFade = expDamp(state.heroFade, heroVisible, 9, dt);
+
+        const homeX = anchorRect.left + anchorRect.width * 0.5;
+        const homeY = anchorRect.top + anchorRect.height * 0.40;
+        const cornerX = w - 120;
+        const cornerY = h - 120;
+        const scrollBaseX = homeX * heroVisible + cornerX * (1 - heroVisible);
+        const scrollBaseY = homeY * heroVisible + cornerY * (1 - heroVisible);
+        const baseX = scrollBaseX * (1 - freeMix) + (w * 0.5) * freeMix;
+        const baseY = scrollBaseY * (1 - freeMix) + (h * 0.48) * freeMix;
+
+        // Weightless figure-8 Lissajous 5.0s orbit
+        const orbitScale = (heroVisible > 0.2 || freeMix > 0.2) ? (1 + freeMix * 0.65) : 0.45;
+        const idleOrbitX = Math.sin(loopPhase * Math.PI * 2) * 24 * orbitScale;
+        const idleOrbitY = Math.sin(loopPhase * Math.PI * 4) * 12 * orbitScale;
+
+        // Release momentum + exponential return to weightless loop
+        state.flingOffsetX += state.flingVelX * dt;
+        state.flingOffsetY += state.flingVelY * dt;
+        state.flingVelX *= Math.exp(-3.6 * dt);
+        state.flingVelY *= Math.exp(-3.6 * dt);
+        state.flingOffsetX = expDamp(state.flingOffsetX, 0, 2.2, dt);
+        state.flingOffsetY = expDamp(state.flingOffsetY, 0, 2.2, dt);
+
+        let targetX;
+        let targetY;
+        if (state.dragging) {
+          targetX = state.dragTargetX;
+          targetY = state.dragTargetY;
+        } else {
+          const pointerIdleMs = now - state.lastPointerTime;
+          const followStrength = state.pointerActive || pointerIdleMs < 1400 ? (0.28 + 0.22 * freeMix) : 0.0;
+          targetX = baseX + idleOrbitX + state.flingOffsetX + (state.pointerX - baseX) * followStrength;
+          targetY = baseY + idleOrbitY + state.flingOffsetY + (state.pointerY - baseY) * followStrength;
+        }
+
+        const prevLX = state.lensX;
+        const prevLY = state.lensY;
+        const trackLambda = state.dragging ? 20 : 9.5;
+        state.lensX = expDamp(state.lensX, targetX, trackLambda, dt);
+        state.lensY = expDamp(state.lensY, targetY, trackLambda, dt);
+        const rawVX = (state.lensX - prevLX) / dt;
+        const rawVY = (state.lensY - prevLY) / dt;
+        state.lensVelX = expDamp(state.lensVelX, rawVX, 14, dt);
+        state.lensVelY = expDamp(state.lensVelY, rawVY, 14, dt);
+
+        const baseRadius = Math.min(168, Math.max(96, anchorRect.width * 0.34));
+        const scrollRadius = baseRadius * (0.46 + 0.54 * heroVisible);
+        const targetRadius = scrollRadius * (1 - freeMix) + (baseRadius * 1.22) * freeMix;
+        state.lensRadius = expDamp(state.lensRadius, targetRadius, 9, dt);
+
+        const themeVal = clamp(state.themeSpring.step(dt), 0, 1);
+        const progressVal = clamp(state.progressSpring.step(dt), 0.04, 0.99);
+        const pressVal = clamp(state.pressSpring.step(dt), 0, 1);
+
+        // 30s Auto-Busy Simulator tick
+        if (simState === "counting") {
+          simRemain -= dt;
+          if (simRemain <= 0) {
+            simRemain = 0;
+            simState = "autoBusy";
+            simStatus.textContent = "30 秒到了，你还在专注：已自动记作「忙死了」并悄悄隐藏，不抢焦点。";
+          }
+          updateSimUI();
+        }
+
+        // YiJinJing 4s-inhale / 6s-exhale live tabular indicator
+        const breathT = (now * 0.001) % 10.0;
+        if (breathT < 4.0) {
+          breathEl.textContent = `IN  0${breathT.toFixed(1)}s`;
+        } else {
+          breathEl.textContent = `EX  0${(breathT - 4.0).toFixed(1)}s`;
+        }
+
+        // Render WebGL2 optical substrate + glass dome
+        if (gl && program) {
+          gl.useProgram(program);
+          gl.uniform2f(uniforms.uRes, glCanvas.width, glCanvas.height);
+          gl.uniform1f(uniforms.uTime, now * 0.001);
+          gl.uniform1f(uniforms.uLoop, loopPhase);
+          gl.uniform1f(uniforms.uScroll, window.scrollY);
+          gl.uniform1f(uniforms.uTheme, themeVal);
+          gl.uniform2f(uniforms.uLensPos, state.lensX * dpr, state.lensY * dpr);
+          gl.uniform2f(uniforms.uLensVel, state.lensVelX * dpr, state.lensVelY * dpr);
+          gl.uniform1f(uniforms.uLensRadius, state.lensRadius * dpr);
+          gl.uniform1f(uniforms.uPress, pressVal);
+          gl.uniform1f(uniforms.uProgress, progressVal);
+          gl.uniform1f(uniforms.uHeroFade, Math.max(state.heroFade, freeMix));
+          gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+        }
+
+        // Render Canvas 2D ticks, halo, icons & tabular readouts
+        renderCanvasUI(w, h, dt, state.lensX, state.lensY, state.lensRadius, progressVal, themeVal, loopPhase, state.heroFade, freeMix);
+
+        requestAnimationFrame(frame);
+      }
+
+      requestAnimationFrame(frame);
+    })();
+  </script>
+</body>
+</html>

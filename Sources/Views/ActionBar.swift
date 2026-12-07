@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// 现代图标功能条（2×4 键帽网格）：占一卦、歇一下、午休、易筋经 / 音乐、两月、刷新、设置，带分色图标与悬停微弹动效。
+/// 克制细线功能网格（2×4）：平静单色排列，仅在悬停聚焦时亮起单一炽橙焦距条。
 struct ActionBar: View {
     var onDivination: () -> Void
     var onRest: () -> Void
@@ -12,18 +12,18 @@ struct ActionBar: View {
     var onSettings: () -> Void
 
     var body: some View {
-        VStack(spacing: 5) {
-            HStack(spacing: 5) {
-                ActionBarItem(title: "占一卦", systemName: "sparkles", tint: Theme.accent, action: onDivination)
-                ActionBarItem(title: "歇一下", systemName: "cup.and.saucer.fill", tint: Theme.jieqi, action: onRest)
-                ActionBarItem(title: "午休", systemName: "moon.stars.fill", tint: Theme.work, action: onNap)
-                ActionBarItem(title: "易筋经", systemName: "figure.martial.arts", tint: Theme.jieqi, action: onYiJinJing)
+        VStack(spacing: 2) {
+            HStack(spacing: 4) {
+                ActionBarItem(title: "占一卦", systemName: "sparkles", isFocalDefault: true, action: onDivination)
+                ActionBarItem(title: "歇一下", systemName: "cup.and.saucer.fill", action: onRest)
+                ActionBarItem(title: "午休", systemName: "moon.stars.fill", action: onNap)
+                ActionBarItem(title: "易筋经", systemName: "figure.martial.arts", action: onYiJinJing)
             }
-            HStack(spacing: 5) {
-                ActionBarItem(title: "音乐", systemName: "headphones", tint: Theme.festival, action: onMusic)
-                ActionBarItem(title: "两月", systemName: "calendar.day.timeline.left", tint: Theme.earnings, action: onExpanded)
-                ActionBarItem(title: "刷新", systemName: "arrow.clockwise", tint: Theme.textSecondary, action: onRefresh)
-                ActionBarItem(title: "设置", systemName: "gearshape.fill", tint: Theme.textSecondary, action: onSettings)
+            HStack(spacing: 4) {
+                ActionBarItem(title: "音乐", systemName: "headphones", action: onMusic)
+                ActionBarItem(title: "两月", systemName: "calendar.day.timeline.left", action: onExpanded)
+                ActionBarItem(title: "刷新", systemName: "arrow.clockwise", action: onRefresh)
+                ActionBarItem(title: "设置", systemName: "gearshape.fill", action: onSettings)
             }
         }
     }
@@ -32,7 +32,7 @@ struct ActionBar: View {
 private struct ActionBarItem: View {
     let title: String
     let systemName: String
-    let tint: Color
+    var isFocalDefault: Bool = false
     let action: () -> Void
 
     @State private var hovering = false
@@ -42,27 +42,28 @@ private struct ActionBarItem: View {
             action()
         } label: {
             VStack(spacing: 3) {
+                Rectangle()
+                    .fill(hovering ? Theme.accent : (isFocalDefault ? Theme.accent.opacity(0.45) : Color.clear))
+                    .frame(width: hovering ? 20 : 12, height: 1.5)
+                    .padding(.bottom, 1)
+
                 Image(systemName: systemName)
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(.system(size: 12.5, weight: .medium))
                     .symbolRenderingMode(.hierarchical)
-                    .foregroundStyle(hovering ? tint : tint.opacity(0.88))
+                    .foregroundStyle(hovering ? Theme.accent : (isFocalDefault ? Theme.accent : Theme.textSecondary))
                     .symbolEffect(.bounce, value: hovering)
                     .accessibilityHidden(true)
+
                 Text(title)
                     .font(.system(size: 10, weight: hovering ? .semibold : .medium))
                     .foregroundStyle(hovering ? Color.primary : Theme.textSecondary)
             }
             .frame(maxWidth: .infinity)
-            .frame(height: 44)
+            .frame(height: 40)
             .background {
-                RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    .fill(hovering ? tint.opacity(0.10) : Theme.tileFill)
+                RoundedRectangle(cornerRadius: 6, style: .continuous)
+                    .fill(hovering ? Theme.hoverFill : Color.clear)
             }
-            .overlay {
-                RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    .strokeBorder(hovering ? tint.opacity(0.28) : Theme.tileStroke, lineWidth: 0.6)
-            }
-            .scaleEffect(hovering ? 1.03 : 1.0)
             .animation(.spring(response: 0.24, dampingFraction: 0.72), value: hovering)
             .contentShape(Rectangle())
         }

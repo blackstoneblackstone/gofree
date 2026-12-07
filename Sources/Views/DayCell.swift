@@ -16,7 +16,7 @@ struct DayCell: View {
     var body: some View {
         VStack(spacing: 0) {
             Text("\(cell.day)")
-                .font(.system(size: 15, weight: isSelected || isToday ? .semibold : .medium, design: .rounded))
+                .font(.system(size: 15, weight: isSelected || isToday ? .semibold : .medium))
                 .monospacedDigit()
                 .foregroundStyle(numberColor)
             Text(cell.label)
@@ -30,8 +30,8 @@ struct DayCell: View {
         .background(background)
         .overlay(alignment: .topTrailing) { badge }
         .overlay(alignment: .bottomLeading) { marketDot }
-        .scaleEffect(hovering && !isSelected ? 1.05 : 1.0)
-        .shadow(color: isSelected ? Theme.accent.opacity(0.28) : .clear, radius: 6, y: 2)
+        .scaleEffect(hovering && !isSelected ? 1.04 : 1.0)
+        .dinggaoShadow(focused: isSelected)
         .animation(.spring(response: 0.22, dampingFraction: 0.72), value: hovering)
         .animation(.spring(response: 0.26, dampingFraction: 0.78), value: isSelected)
         .contentShape(Rectangle())
@@ -73,18 +73,17 @@ struct DayCell: View {
 
     @ViewBuilder
     private var background: some View {
-        RoundedRectangle(cornerRadius: 10, style: .continuous)
+        RoundedRectangle(cornerRadius: 8, style: .continuous)
             .fill(fillColor)
             .overlay(
-                RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    .strokeBorder(Theme.accent.opacity(isToday && !isSelected ? 0.38 : 0), lineWidth: 1)
+                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    .strokeBorder(Theme.accent.opacity(isToday && !isSelected ? 0.72 : 0), lineWidth: 1)
             )
     }
 
     private var fillColor: Color {
         if isSelected { return Theme.accent }
         if hovering { return Theme.hoverFill }
-        if isToday { return Theme.accent.opacity(0.09) }
         return .clear
     }
 
@@ -122,16 +121,14 @@ struct DayCell: View {
     @ViewBuilder
     private var badge: some View {
         if cell.isRest || cell.isWork {
-            let color = cell.isRest ? Theme.rest : Theme.work
             Text(cell.isRest ? "休" : "班")
-                .font(.system(size: 7, weight: .bold))
-                .foregroundStyle(Color.white)
-                .frame(width: 10, height: 10)
-                .background(
-                    RoundedRectangle(cornerRadius: 3, style: .continuous)
-                        .fill(isSelected ? Color.white.opacity(0.26) : color)
+                .font(.system(size: 7.5, weight: .semibold))
+                .foregroundStyle(
+                    isSelected
+                        ? Color.white.opacity(0.92)
+                        : (cell.isRest ? Theme.accent : Theme.textTertiary)
                 )
-                .padding(.trailing, 3)
+                .padding(.trailing, 3.5)
                 .padding(.top, 2)
         }
     }

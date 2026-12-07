@@ -68,26 +68,18 @@ struct MusicLine: View {
             } else {
                 Text("添加音乐")
                     .font(.system(size: 10, weight: .semibold))
-                    .foregroundStyle(Theme.work)
-                    .padding(.horizontal, 7)
+                    .foregroundStyle(Theme.textSecondary)
+                    .padding(.horizontal, 4)
                     .frame(height: 20)
-                    .background {
-                        RoundedRectangle(cornerRadius: 5, style: .continuous)
-                            .fill(Theme.work.opacity(0.13))
-                    }
             }
         }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 6)
+        .padding(.horizontal, 6)
+        .padding(.vertical, 4)
         .background {
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .fill(hovering ? Theme.hoverFill : Theme.tileFill)
+            RoundedRectangle(cornerRadius: 6, style: .continuous)
+                .fill(hovering ? Theme.hoverFill : Color.clear)
         }
-        .overlay {
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .strokeBorder(Theme.tileStroke, lineWidth: 0.5)
-        }
-        .contentShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .contentShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
         .onTapGesture {
             onOpen()
         }

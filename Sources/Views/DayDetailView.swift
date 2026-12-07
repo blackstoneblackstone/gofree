@@ -16,6 +16,8 @@ struct DayDetailView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
+            Hairline()
+
             if !detail.festivals.isEmpty {
                 FlowLayout(spacing: 5, lineSpacing: 5) {
                     ForEach(detail.festivals, id: \.self) { name in
@@ -32,16 +34,7 @@ struct DayDetailView: View {
                 moreSection(divider: !detail.festivals.isEmpty || showsMarket)
             }
         }
-        .padding(14)
-        .background(
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .fill(Theme.cardFill)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 14, style: .continuous)
-                        .strokeBorder(Theme.cardStroke, lineWidth: 0.5)
-                )
-                .shadow(color: Color.black.opacity(0.08), radius: 14, x: 0, y: 3)
-        )
+        .padding(.vertical, 8)
     }
 
     // MARK: - 美股
@@ -132,9 +125,9 @@ struct DayDetailView: View {
                 .fill(Theme.cardSolid)
                 .overlay(
                     RoundedRectangle(cornerRadius: 10, style: .continuous)
-                        .strokeBorder(Theme.cardSolidStroke, lineWidth: 1)
+                        .strokeBorder(Theme.cardSolidStroke, lineWidth: 0.8)
                 )
-                .shadow(color: Color.black.opacity(0.28), radius: 16, x: 0, y: 6)
+                .dinggaoShadow(focused: false)
         )
     }
 

@@ -144,6 +144,7 @@
 		B8A175560FD299DD8C78BE16 /* Trigram.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D5FBA8CF91E215F1EA712EC /* Trigram.swift */; };
 		BD4E793386E6FA42B3472F48 /* ActionBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = D3D05DDB18DC5C8C057C4753 /* ActionBar.swift */; };
 		BEE6D8A89E557A764791A1C0 /* stairwell-or-downstairs-step2.mp4 in Resources */ = {isa = PBXBuildFile; fileRef = BD2245A2A33490DB23506BA4 /* stairwell-or-downstairs-step2.mp4 */; };
+		BF67F90D88D6CD46D662E698 /* OpticalBackdrop.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9427F2EC5F013BD3C3E6F298 /* OpticalBackdrop.swift */; };
 		BF6BDF72A0ABC3AD407BB81E /* VisualEffectBackground.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D5822C6595448B3DE67DBF7 /* VisualEffectBackground.swift */; };
 		C1A7E56032A815B05774A541 /* Chip.swift in Sources */ = {isa = PBXBuildFile; fileRef = EEF1E84C0D53C4CA11543A40 /* Chip.swift */; };
 		C1CA3A78FEF425A01A872C49 /* yjj-01.usdz in Resources */ = {isa = PBXBuildFile; fileRef = E033A13956F0A2E153E4C957 /* yjj-01.usdz */; };
@@ -292,6 +293,7 @@
 		8DFA09227C0E4B8C9952415C /* yjj-09.gif */ = {isa = PBXFileReference; lastKnownFileType = image.gif; path = "yjj-09.gif"; sourceTree = "<group>"; };
 		8E6FAD8CAD1A4E5EB700F8E1 /* DaYun.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DaYun.swift; sourceTree = "<group>"; };
 		8FFA79AC42327EB4F9AE176A /* yjj-11.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "yjj-11.jpg"; sourceTree = "<group>"; };
+		9427F2EC5F013BD3C3E6F298 /* OpticalBackdrop.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OpticalBackdrop.swift; sourceTree = "<group>"; };
 		95292A4831C2AAD6FBA61C11 /* yjj-10.gif */ = {isa = PBXFileReference; lastKnownFileType = image.gif; path = "yjj-10.gif"; sourceTree = "<group>"; };
 		9789AF1BD0E48347EE6FB1DC /* stairwell-or-downstairs-step1.mp4 */ = {isa = PBXFileReference; path = "stairwell-or-downstairs-step1.mp4"; sourceTree = "<group>"; };
 		9EBD30F64E4A4E36F6F3E30D /* LunarTime.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LunarTime.swift; sourceTree = "<group>"; };
@@ -534,6 +536,7 @@
 				F9CBED7E48E4CAD473916841 /* MusicLine.swift */,
 				7EF129D3779C53AFFDB4D983 /* MusicPlayerView.swift */,
 				ABACFFF81B31B35EA5A1BA82 /* MusicWindow.swift */,
+				9427F2EC5F013BD3C3E6F298 /* OpticalBackdrop.swift */,
 				17F8F3D4A3DBA2F57FDBDEBB /* PointerCursor.swift */,
 				16AA1C18554E16D8673A51E7 /* PopoverView.swift */,
 				C404EA11D2E88D98E27BCE2E /* Rest3DSceneView.swift */,
@@ -883,6 +886,7 @@
 				B3E5CBA8627600475FA01693 /* MusicPlayerView.swift in Sources */,
 				83C421C9D1BBE6C8A51481B2 /* MusicWindow.swift in Sources */,
 				188E43AF9C280493B1414DF5 /* NineStar.swift in Sources */,
+				BF67F90D88D6CD46D662E698 /* OpticalBackdrop.swift in Sources */,
 				552D06BE544D25A205B36F50 /* PointerCursor.swift in Sources */,
 				0CE57911CE3328F7435C78AA /* PopoverView.swift in Sources */,
 				3DA488D2DA0A88BA72AA2C6E /* Rest3DSceneView.swift in Sources */,

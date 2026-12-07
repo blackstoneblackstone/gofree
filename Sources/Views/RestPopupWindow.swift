@@ -128,6 +128,14 @@ struct RestPopupView: View {
         VStack(alignment: .leading, spacing: 11) {
             header
 
+            if manager.activeSession == nil, let remaining = manager.popupAutoDismissRemaining {
+                RhythmicTickRule(
+                    progress: Double(max(0, min(30, remaining))) / 30.0,
+                    tickCount: 30
+                )
+                .padding(.vertical, 1)
+            }
+
             // 分步视频演示舞台：每个步骤对应独立动作短片，倒计时期间随步骤自动切换
             RestStepVideoView(
                 activity: activity,
@@ -148,16 +156,14 @@ struct RestPopupView: View {
         .padding(16)
         .frame(width: 352, alignment: .leading)
         .background {
-            ZStack {
-                VisualEffectBackground(material: .popover)
-                Theme.surface
-            }
-            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+            OpticalBackdrop()
+                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
         }
         .overlay {
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .strokeBorder(Theme.cardSolidStroke, lineWidth: 0.8)
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .strokeBorder(Theme.hairline, lineWidth: 0.75)
         }
+        .dinggaoShadow(focused: true)
         .onChange(of: manager.currentActivity.id) { _, _ in
             previewStepIndex = 0
             DispatchQueue.main.async { onResize() }
@@ -177,50 +183,29 @@ struct RestPopupView: View {
 
     private var header: some View {
         HStack(spacing: 6) {
-            HStack(spacing: 4) {
-                Image(systemName: activity.category.icon)
-                    .font(.system(size: 10, weight: .semibold))
+            HStack(spacing: 5) {
+                Circle()
+                    .fill(Theme.accent)
+                    .frame(width: 4.5, height: 4.5)
                 Text(activity.category.shortBadge)
-                    .font(.system(size: 10, weight: .semibold))
-            }
-            .foregroundStyle(activity.category.tint)
-            .padding(.horizontal, 8)
-            .padding(.vertical, 3.5)
-            .background {
-                Capsule(style: .continuous)
-                    .fill(activity.category.tint.opacity(0.13))
+                    .font(.system(size: 10.5, weight: .semibold))
+                    .foregroundStyle(Color.primary)
             }
 
             if let badge = activity.badge {
-                Text(badge)
-                    .font(.system(size: 9.5, weight: .semibold))
-                    .foregroundStyle(Theme.earnings)
-                    .padding(.horizontal, 6)
-                    .padding(.vertical, 3)
-                    .background {
-                        Capsule(style: .continuous)
-                            .fill(Theme.earnings.opacity(0.14))
-                    }
+                Text("· \(badge)")
+                    .font(.system(size: 10, weight: .medium))
+                    .foregroundStyle(Theme.textSecondary)
             }
 
             Spacer(minLength: 4)
 
             if manager.activeSession == nil, let remaining = manager.popupAutoDismissRemaining {
-                HStack(spacing: 3) {
-                    Image(systemName: "clock")
-                        .font(.system(size: 8.5, weight: .semibold))
-                    Text("\(remaining)s")
-                        .font(.system(size: 9.5, weight: .semibold, design: .rounded))
-                        .monospacedDigit()
-                }
-                .foregroundStyle(Theme.textTertiary)
-                .padding(.horizontal, 6)
-                .padding(.vertical, 3)
-                .background {
-                    Capsule(style: .continuous)
-                        .fill(Theme.innerFill)
-                }
-                .help("30 秒未操作将自动隐藏，默认记为「忙死了」")
+                Text("00:\(String(format: "%02d", max(0, remaining)))")
+                    .font(.system(size: 10.5, weight: .semibold, design: .monospaced))
+                    .monospacedDigit()
+                    .foregroundStyle(Theme.accent)
+                    .help("30 秒未操作将自动隐藏，默认记为「忙死了」")
             }
 
             Button {
@@ -244,8 +229,7 @@ struct RestPopupView: View {
                     .font(.system(size: 10, weight: .semibold))
                     .foregroundStyle(Theme.textTertiary)
                     .frame(width: 22, height: 22)
-                    .background(Circle().fill(Theme.innerFill))
-                    .contentShape(Circle())
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .pointerCursor()

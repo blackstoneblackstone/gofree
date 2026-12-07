@@ -53,28 +53,20 @@ struct YiJinJingLine: View {
             } label: {
                 Text("查看")
                     .font(.system(size: 10, weight: .semibold))
-                    .foregroundStyle(Theme.jieqi)
-                    .padding(.horizontal, 7)
+                    .foregroundStyle(Theme.accent)
+                    .padding(.horizontal, 6)
                     .frame(height: 20)
-                    .background {
-                        RoundedRectangle(cornerRadius: 5, style: .continuous)
-                            .fill(Theme.jieqi.opacity(0.13))
-                    }
             }
             .buttonStyle(.plain)
             .pointerCursor()
         }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 6)
+        .padding(.horizontal, 6)
+        .padding(.vertical, 4)
         .background {
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .fill(hovering ? Theme.hoverFill : Theme.tileFill)
+            RoundedRectangle(cornerRadius: 6, style: .continuous)
+                .fill(hovering ? Theme.hoverFill : Color.clear)
         }
-        .overlay {
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .strokeBorder(Theme.jieqi.opacity(0.24), lineWidth: 0.6)
-        }
-        .contentShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .contentShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
         .onTapGesture {
             onOpen()
         }

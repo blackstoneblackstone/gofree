@@ -13,7 +13,7 @@ struct ExpandedCalendarView: View {
     var body: some View {
         VStack(spacing: 0) {
             header
-            Divider().opacity(0.5)
+            Hairline()
 
             HStack(alignment: .top, spacing: 16) {
                 monthColumn(store.key)
@@ -28,12 +28,7 @@ struct ExpandedCalendarView: View {
             .padding(.bottom, 16)
         }
         .frame(width: Self.width)
-        .background(
-            ZStack {
-                VisualEffectBackground(material: .windowBackground)
-                Theme.surface
-            }
-        )
+        .background(OpticalBackdrop())
         .onAppear { loadMarket() }
         .onChange(of: store.key) { _, _ in loadMarket() }
     }
