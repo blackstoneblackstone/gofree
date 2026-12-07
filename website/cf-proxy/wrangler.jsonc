@@ -1,0 +1,13 @@
+{
+  "name": "gofree-proxy",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-01",
+  "account_id": "a4f719bde2703b4ac3e8c57d6c8bd9d2",
+  "workers_dev": false,
+  "routes": [
+    {
+      "pattern": "gofree.blackstones.xyz",
+      "custom_domain": true
+    }
+  ]
+}
