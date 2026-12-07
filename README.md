@@ -6,12 +6,13 @@
 
 **工作的目的是获得自由 · 原生 macOS 菜单栏万年历、美股财经、《高岛易断》、AI 真人分步休息与身心充电工具**
 
+[![Website](https://img.shields.io/badge/Website-gofree.blackstones.xyz-FF5A1F)](https://gofree.blackstones.xyz)
 [![macOS](https://img.shields.io/badge/macOS-15.0%2B-000000?logo=apple&logoColor=white)](https://github.com/blackstoneblackstone/gofree/releases/latest)
 [![SwiftUI](https://img.shields.io/badge/SwiftUI-Native-3B6CF5?logo=swift&logoColor=white)](https://developer.apple.com/xcode/swiftui/)
 [![Release](https://img.shields.io/github/v/release/blackstoneblackstone/gofree?color=22C55E&label=Release)](https://github.com/blackstoneblackstone/gofree/releases/latest)
 [![Build](https://img.shields.io/github/actions/workflow/status/blackstoneblackstone/gofree/release.yml?branch=main&label=DMG%20Build)](https://github.com/blackstoneblackstone/gofree/actions)
 
-[下载最新 DMG](https://github.com/blackstoneblackstone/gofree/releases/latest) · [功能亮点](#功能亮点) · [安装说明](#安装与使用) · [本地构建](#本地构建与开发)
+[官方网站](https://gofree.blackstones.xyz) · [下载最新 DMG](https://github.com/blackstoneblackstone/gofree/releases/latest) · [功能亮点](#功能亮点) · [安装说明](#安装与使用) · [本地构建](#本地构建与开发)
 
 </div>
 
@@ -75,6 +76,7 @@
 - **分步倒计时与短片实时联动**：每项休息拆分为 3 个可执行步骤，未开始时点击任意步骤或左上角步骤胶囊即可切换预览对应短片；点击「开始休息」后，右上角非抢焦点浮窗随倒计时自动推进第 1 → 2 → 3 步并同步切换对应步骤视频。
 - **智能交替策略与贴心控制**：默认每 45 分钟提醒一次，工位隐形休息与离座断电交替触发（每隔 1–1.5 小时离座断电一次），也可切换仅留在工位 / 仅离开工位；支持电脑休眠唤醒后自动重置计时、仅工作时段（9:00–19:00）、轻柔提示音与 10 分钟稍后提醒。
 - **投屏 / 共享屏幕时不自动弹出**：无需录屏权限即可检测屏幕镜像、AirPlay 投屏、会议软件共享屏幕（飞书 / 腾讯会议 / Zoom / 钉钉 / Teams / 微信）及 Keynote / PowerPoint 全屏演示；投屏期间定时到点自动顺延 5 分钟不弹出，主动打开时仍正常展示。
+- **30 秒无操作自动隐身与行为记录**：小歇弹窗停留 30 秒未点击会自动隐藏并默认记为「超时忙死了」，同时将每次开始、提前完成、延后、换一个、取消与超时操作持久化写入 `rest_history.json`，可在「定时休息」工作台查看今日统计与历史记录。
 
 ### 5. 「午休 NSDR」· 20 分钟非睡眠深度休息
 
@@ -135,7 +137,7 @@ cd gofree
 # 3. 打包成 DMG（输出到 dist/gofree.dmg）
 ./tools/package_dmg.sh
 
-# 4. 运行 201 项内置自检
+# 4. 运行 228 项内置自检
 ./build/Build/Products/Release/gofree.app/Contents/MacOS/gofree --selftest
 ```
 
@@ -194,6 +196,7 @@ Resources/
 └── RestModels/                 # 午休与备用 Blender 3D 动画模型（.usdz）
 Vendor/LunarSwift/              # 内置 MIT 农历算法库
 tools/                          # 构建、DMG 打包、Google AI 视频生成与循环烘焙、Blender 3D 脚本
+website/                        # Obsidian 暗色动效官网落地页（https://gofree.blackstones.xyz）、Cloud Run 与 Cloudflare 代理配置
 .github/workflows/release.yml   # 合并 main 自动编译自检并发布 DMG
 ```
 
@@ -203,6 +206,13 @@ tools/                          # 构建、DMG 打包、Google AI 视频生成�
 - **法定节假日**：国务院办公厅放假通知 / [NateScarlet/holiday-cn](https://github.com/NateScarlet/holiday-cn)
 - **天气数据**：[Open-Meteo](https://open-meteo.com/)（免 Key）
 - **《周易》与《高岛易断》**：[中文维基文库《周易》](https://zh.wikisource.org/wiki/周易) 与高岛嘉右卫门《高岛易断》（公有领域古籍）
+
+## 贡献者
+
+感谢所有参与构建、设计与完善 `gofree` 的贡献者（详见 [CONTRIBUTING.md](CONTRIBUTING.md)）：
+
+- [@blackstoneblackstone](https://github.com/blackstoneblackstone) — 项目发起与维护者
+- [Google Antigravity](https://github.com/google-antigravity) — AI 协同开发、设计与部署伙伴
 
 ## 开源协议
 
