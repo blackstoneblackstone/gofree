@@ -14,13 +14,13 @@ struct DayCell: View {
     @State private var hovering = false
 
     var body: some View {
-        VStack(spacing: 0) {
+        VStack(spacing: 0.5) {
             Text("\(cell.day)")
-                .font(.system(size: 15, weight: isSelected || isToday ? .semibold : .medium))
+                .font(.system(size: 14, weight: isSelected || isToday ? .semibold : .medium))
                 .monospacedDigit()
                 .foregroundStyle(numberColor)
             Text(cell.label)
-                .font(.system(size: 9, weight: cell.kind == .lunar ? .regular : .medium))
+                .font(.system(size: 8.5, weight: cell.kind == .lunar ? .regular : .medium))
                 .foregroundStyle(labelColor)
                 .lineLimit(1)
                 .minimumScaleFactor(0.65)
@@ -28,12 +28,11 @@ struct DayCell: View {
         .frame(maxWidth: .infinity)
         .frame(height: Self.height)
         .background(background)
+        .overlay(alignment: .bottom) { selectionOrJieqiTick }
         .overlay(alignment: .topTrailing) { badge }
         .overlay(alignment: .bottomLeading) { marketDot }
-        .scaleEffect(hovering && !isSelected ? 1.04 : 1.0)
-        .dinggaoShadow(focused: isSelected)
-        .animation(.spring(response: 0.22, dampingFraction: 0.72), value: hovering)
-        .animation(.spring(response: 0.26, dampingFraction: 0.78), value: isSelected)
+        .animation(.easeOut(duration: 0.14), value: hovering)
+        .animation(.spring(response: 0.24, dampingFraction: 0.80), value: isSelected)
         .contentShape(Rectangle())
         .onHover { hovering = $0 }
         .pointerCursor()
@@ -44,14 +43,14 @@ struct DayCell: View {
     }
 
     private var numberColor: Color {
-        if isSelected { return .white }
+        if isSelected { return isToday ? .white : Theme.selectedInk }
         if isToday { return Theme.accent }
         if cell.isWeekend { return Theme.weekend }
-        return Color.primary.opacity(0.92)
+        return Theme.divineInk
     }
 
     private var labelColor: Color {
-        if isSelected { return Color.white.opacity(0.92) }
+        if isSelected { return (isToday ? Color.white : Theme.selectedInk).opacity(0.84) }
         return Theme.labelColor(cell.kind)
     }
 
@@ -73,18 +72,33 @@ struct DayCell: View {
 
     @ViewBuilder
     private var background: some View {
-        RoundedRectangle(cornerRadius: 8, style: .continuous)
+        RoundedRectangle(cornerRadius: 7, style: .continuous)
             .fill(fillColor)
             .overlay(
-                RoundedRectangle(cornerRadius: 8, style: .continuous)
-                    .strokeBorder(Theme.accent.opacity(isToday && !isSelected ? 0.72 : 0), lineWidth: 1)
+                RoundedRectangle(cornerRadius: 7, style: .continuous)
+                    .strokeBorder(Theme.accent.opacity(isToday && !isSelected ? 0.80 : 0), lineWidth: 1)
             )
     }
 
     private var fillColor: Color {
-        if isSelected { return Theme.accent }
-        if hovering { return Theme.hoverFill }
+        if isSelected { return isToday ? Theme.accent : Theme.selectedFill }
+        if hovering { return Theme.innerFill }
         return .clear
+    }
+
+    @ViewBuilder
+    private var selectionOrJieqiTick: some View {
+        if isSelected && !isToday {
+            Circle()
+                .fill(Theme.accent)
+                .frame(width: 3, height: 3)
+                .padding(.bottom, 2)
+        } else if !isSelected && cell.kind == .jieqi {
+            Rectangle()
+                .fill(Theme.divineInk.opacity(0.45))
+                .frame(width: 8, height: 1)
+                .padding(.bottom, 2)
+        }
     }
 
     /// 左下角美股事件圆点：财报 / FOMC 决议 / 期权到期；休市日画空心圈以区分
@@ -94,27 +108,27 @@ struct DayCell: View {
             Group {
                 if badge == .marketClosed {
                     Circle()
-                        .strokeBorder(isSelected ? Color.white.opacity(0.9)
-                                                 : Theme.textSecondary.opacity(0.6),
-                                      lineWidth: 1)
+                        .strokeBorder(isSelected ? (isToday ? Color.white : Theme.selectedInk).opacity(0.85)
+                                                 : Theme.textSecondary.opacity(0.65),
+                                      lineWidth: 0.9)
                 } else {
                     Circle().fill(marketDotColor(badge))
                 }
             }
-            .frame(width: 4.5, height: 4.5)
+            .frame(width: 3.5, height: 3.5)
             .padding(.leading, 4)
             .padding(.bottom, 4)
         }
     }
 
     private func marketDotColor(_ badge: MarketBadge) -> Color {
-        if isSelected { return Color.white.opacity(0.85) }
+        if isSelected { return (isToday ? Color.white : Theme.selectedInk).opacity(0.85) }
         switch badge {
         case .marketClosed: return Theme.textSecondary
-        case .fomc: return Theme.festival
-        case .earnings: return Theme.earnings
-        case .quadWitching: return Color.primary.opacity(0.45)
-        case .optionExpiry: return Color.primary.opacity(0.28)
+        case .fomc: return Theme.accent
+        case .earnings: return Theme.divineInk.opacity(0.50)
+        case .quadWitching: return Theme.textTertiary
+        case .optionExpiry: return Theme.textTertiary.opacity(0.60)
         }
     }
 
@@ -122,14 +136,14 @@ struct DayCell: View {
     private var badge: some View {
         if cell.isRest || cell.isWork {
             Text(cell.isRest ? "休" : "班")
-                .font(.system(size: 7.5, weight: .semibold))
+                .font(.system(size: 7.5, weight: .semibold, design: .monospaced))
                 .foregroundStyle(
                     isSelected
-                        ? Color.white.opacity(0.92)
+                        ? (isToday ? Color.white : Theme.selectedInk).opacity(0.90)
                         : (cell.isRest ? Theme.accent : Theme.textTertiary)
                 )
-                .padding(.trailing, 3.5)
-                .padding(.top, 2)
+                .padding(.trailing, 4)
+                .padding(.top, 2.5)
         }
     }
 }

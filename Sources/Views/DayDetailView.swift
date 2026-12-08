@@ -16,8 +16,6 @@ struct DayDetailView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Hairline()
-
             if !detail.festivals.isEmpty {
                 FlowLayout(spacing: 5, lineSpacing: 5) {
                     ForEach(detail.festivals, id: \.self) { name in
@@ -34,7 +32,6 @@ struct DayDetailView: View {
                 moreSection(divider: !detail.festivals.isEmpty || showsMarket)
             }
         }
-        .padding(.vertical, 8)
     }
 
     // MARK: - 美股
@@ -132,18 +129,16 @@ struct DayDetailView: View {
     }
 
     private func marketContent(leadingDivider: Bool) -> some View {
-        VStack(alignment: .leading, spacing: 5) {
+        VStack(alignment: .leading, spacing: 4) {
             if leadingDivider {
-                Hairline().padding(.horizontal, -14)
+                Hairline()
             }
 
             HStack(spacing: 5) {
-                Image(systemName: "chart.line.uptrend.xyaxis")
-                    .accessibilityHidden(true)
-                    .font(.system(size: 11, weight: .semibold))
-                Text("今日事件")
-                    .font(.system(size: 11, weight: .semibold))
-                    .tracking(0.4)
+                Text("今日美股")
+                    .font(.system(size: 10.5, weight: .semibold))
+                    .foregroundStyle(Theme.textSecondary)
+                    .tracking(0.5)
                 if market.isMarketClosed {
                     Chip(text: "休市", color: Theme.festival)
                 } else if market.earlyCloseReason != nil {
@@ -160,10 +155,15 @@ struct DayDetailView: View {
                 Spacer(minLength: 0)
                 if marketLoading {
                     ProgressView().controlSize(.mini)
+                } else {
+                    Text("US MARKET")
+                        .font(.system(size: 8.5, weight: .medium, design: .monospaced))
+                        .tracking(0.8)
+                        .foregroundStyle(Theme.textTertiary)
                 }
             }
-            .foregroundStyle(Theme.textSecondary)
-            .padding(.top, 8)
+            .padding(.top, leadingDivider ? 4 : 0)
+            .padding(.bottom, 2)
 
             if let reason = market.closedReason {
                 Text("\(reason) · 全天休市")
@@ -252,14 +252,14 @@ struct DayDetailView: View {
     private func marketRow(_ row: MarketRow) -> some View {
         HStack(spacing: Self.columnGap) {
             Text(row.left.isEmpty ? "—" : row.left)
-                .font(.system(size: 10, design: .rounded))
-                .monospacedDigit()
+                .font(.system(size: 10, design: .monospaced))
                 .foregroundStyle(Theme.textTertiary)
                 .frame(width: Self.leftColumn, alignment: .leading)
 
             if let symbol = row.symbol {
                 Text(symbol)
-                    .font(.system(size: 11, weight: .semibold, design: .rounded))
+                    .font(.system(size: 11, weight: .semibold, design: .monospaced))
+                    .foregroundStyle(Theme.divineInk)
                     .frame(width: Self.midColumn, alignment: .leading)
             } else {
                 StarRating(level: row.stars)
@@ -269,6 +269,7 @@ struct DayDetailView: View {
             HStack(spacing: 3) {
                 Text(row.title)
                     .font(.system(size: 11))
+                    .foregroundStyle(Theme.divineInk)
                     .lineLimit(1)
                 if row.help != nil {
                     Image(systemName: "info.circle")
@@ -280,13 +281,18 @@ struct DayDetailView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
 
             Text(row.value)
-                .font(.system(size: 10, design: .rounded))
-                .monospacedDigit()
-                .foregroundStyle(Theme.textTertiary)
+                .font(.system(size: 10, design: .monospaced))
+                .foregroundStyle(Theme.textSecondary)
                 .lineLimit(1)
                 .frame(width: Self.valueColumn, alignment: .trailing)
         }
-        .frame(height: 19)
+        .padding(.horizontal, 6)
+        .frame(height: 22)
+        .background(
+            RoundedRectangle(cornerRadius: 5, style: .continuous)
+                .fill(hoveredRow?.id == row.id ? Theme.innerFill : Color.clear)
+        )
+        .padding(.horizontal, -6)
         .onGeometryChange(for: CGRect.self) { proxy in
             proxy.frame(in: .named(Self.marketSpace))
         } action: { frame in
@@ -328,14 +334,14 @@ struct DayDetailView: View {
     private func moreSection(divider: Bool) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             if divider {
-                Hairline().padding(.horizontal, -14)
+                Hairline()
             }
 
             Button {
                 withAnimation(.easeInOut(duration: 0.15)) { showsMore.toggle() }
             } label: {
                 HStack(spacing: 3) {
-                    Text(showsMore ? "收起" : "更多信息")
+                    Text(showsMore ? "收起黄历" : "黄历详情")
                     Spacer(minLength: 0)
                     Image(systemName: "chevron.down")
                         .font(.system(size: 9, weight: .semibold))
@@ -343,12 +349,12 @@ struct DayDetailView: View {
                 }
                 .font(.system(size: 11, weight: .medium))
                 .foregroundStyle(Theme.textSecondary)
-                .frame(height: 30)
+                .frame(height: 26)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .pointerCursor()
-            .padding(.top, divider ? 5 : 0)
+            .padding(.top, divider ? 4 : 0)
 
             if showsMore {
                 infoGrid.padding(.top, 2)

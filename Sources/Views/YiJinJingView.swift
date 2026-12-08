@@ -15,55 +15,55 @@ struct YiJinJingView: View {
         GridItem(.flexible(), spacing: 8)
     ]
 
-    /// 东方静谧色板：暖宣纸 × 墨炭 × 朱砂印 × 淡竹青（与阳光亚麻实拍棚色调统一）
+    /// 一纸精工色板（遵循 DESIGN.md：温润宣纸 #F7F5F0 / 阳极碳墨 #141416 + 朱砂印）
     private enum Palette {
         static let canvas = Theme.dynamic(
-            light: Theme.rgb(246, 243, 236),
-            dark: Theme.rgb(24, 23, 21)
+            light: Theme.rgb(247, 245, 240),
+            dark: Theme.rgb(20, 20, 22)
         )
         static let panel = Theme.dynamic(
-            light: Theme.rgb(252, 250, 246),
-            dark: Theme.rgb(34, 32, 29)
+            light: Theme.rgb(253, 251, 247),
+            dark: Theme.rgb(28, 28, 32)
         )
         static let tileIdle = Theme.dynamic(
-            light: Theme.rgb(236, 231, 222),
-            dark: Theme.rgb(44, 41, 37)
+            light: Theme.rgb(237, 234, 227),
+            dark: Theme.rgb(31, 31, 35)
         )
         static let ink = Theme.dynamic(
-            light: Theme.rgb(31, 29, 26),
-            dark: Theme.rgb(242, 238, 230)
+            light: Theme.rgb(28, 26, 24),
+            dark: Theme.rgb(242, 239, 233)
         )
         static let inkOnActive = Theme.dynamic(
-            light: Theme.rgb(250, 248, 243),
-            dark: Theme.rgb(24, 23, 21)
+            light: Theme.rgb(247, 245, 240),
+            dark: Theme.rgb(20, 20, 22)
         )
         static let inkSecondary = Theme.dynamic(
-            light: Theme.rgb(96, 90, 82),
-            dark: Theme.rgb(178, 172, 162)
+            light: Theme.rgb(94, 90, 84),
+            dark: Theme.rgb(162, 158, 150)
         )
         static let inkMuted = Theme.dynamic(
-            light: Theme.rgb(144, 137, 126),
-            dark: Theme.rgb(126, 120, 111)
+            light: Theme.rgb(150, 145, 136),
+            dark: Theme.rgb(107, 104, 98)
         )
         static let seal = Theme.dynamic(
-            light: Theme.rgb(181, 75, 52),
-            dark: Theme.rgb(220, 116, 92)
+            light: Theme.rgb(184, 59, 36),
+            dark: Theme.rgb(217, 91, 61)
         )
         static let sealOnActive = Theme.dynamic(
-            light: Theme.rgb(236, 126, 98),
-            dark: Theme.rgb(181, 75, 52)
+            light: Theme.rgb(217, 91, 61),
+            dark: Theme.rgb(184, 59, 36)
         )
         static let sage = Theme.dynamic(
-            light: Theme.rgb(88, 116, 86),
-            dark: Theme.rgb(138, 174, 134)
+            light: Theme.rgb(94, 90, 84),
+            dark: Theme.rgb(162, 158, 150)
         )
         static let hairline = Theme.dynamic(
-            light: NSColor(srgbRed: 0.16, green: 0.14, blue: 0.11, alpha: 0.09),
-            dark: NSColor(srgbRed: 0.94, green: 0.91, blue: 0.85, alpha: 0.11)
+            light: NSColor(srgbRed: 28/255, green: 26/255, blue: 24/255, alpha: 0.10),
+            dark: NSColor(srgbRed: 242/255, green: 239/255, blue: 233/255, alpha: 0.10)
         )
         static let hairlineStrong = Theme.dynamic(
-            light: NSColor(srgbRed: 0.16, green: 0.14, blue: 0.11, alpha: 0.16),
-            dark: NSColor(srgbRed: 0.94, green: 0.91, blue: 0.85, alpha: 0.18)
+            light: NSColor(srgbRed: 28/255, green: 26/255, blue: 24/255, alpha: 0.17),
+            dark: NSColor(srgbRed: 242/255, green: 239/255, blue: 233/255, alpha: 0.17)
         )
     }
 
@@ -157,7 +157,7 @@ struct YiJinJingView: View {
 
                     HStack(spacing: 7) {
                         Circle()
-                            .fill(Color(red: 0.95, green: 0.50, blue: 0.37))
+                            .fill(Theme.accentBright)
                             .frame(width: 5.5, height: 5.5)
                         Text(posture.visualCue)
                             .font(.system(size: 11.5, weight: .medium))
@@ -210,7 +210,7 @@ struct YiJinJingView: View {
                             .font(.system(size: 10.5, weight: selected ? .semibold : .medium))
                             .foregroundStyle(
                                 selected
-                                    ? Color(red: 0.12, green: 0.11, blue: 0.10)
+                                    ? Color(nsColor: Theme.rgb(28, 26, 24))
                                     : Color.white.opacity(0.84)
                             )
                             .padding(.horizontal, 9.5)

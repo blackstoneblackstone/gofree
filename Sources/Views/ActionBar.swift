@@ -1,70 +1,99 @@
 import SwiftUI
 
-/// 克制细线功能网格（2×4）：平静单色排列，仅在悬停聚焦时亮起单一炽橙焦距条。
+/// 「修身」面板：极简无框东方仪轨入口（占一卦 / 易筋经十二式），印在纸面上以细线分隔
 struct ActionBar: View {
+    @Bindable var yijinjingManager: YiJinJingManager
     var onDivination: () -> Void
-    var onRest: () -> Void
-    var onNap: () -> Void
     var onYiJinJing: () -> Void
-    var onMusic: () -> Void
-    var onExpanded: () -> Void
-    var onRefresh: () -> Void
-    var onSettings: () -> Void
 
     var body: some View {
-        VStack(spacing: 2) {
-            HStack(spacing: 4) {
-                ActionBarItem(title: "占一卦", systemName: "sparkles", isFocalDefault: true, action: onDivination)
-                ActionBarItem(title: "歇一下", systemName: "cup.and.saucer.fill", action: onRest)
-                ActionBarItem(title: "午休", systemName: "moon.stars.fill", action: onNap)
-                ActionBarItem(title: "易筋经", systemName: "figure.martial.arts", action: onYiJinJing)
-            }
-            HStack(spacing: 4) {
-                ActionBarItem(title: "音乐", systemName: "headphones", action: onMusic)
-                ActionBarItem(title: "两月", systemName: "calendar.day.timeline.left", action: onExpanded)
-                ActionBarItem(title: "刷新", systemName: "arrow.clockwise", action: onRefresh)
-                ActionBarItem(title: "设置", systemName: "gearshape.fill", action: onSettings)
-            }
+        VStack(spacing: 0) {
+            PracticeRow(
+                title: "占一卦",
+                subtitle: "高岛易断 · 六十四卦与 AI 断事",
+                actionLabel: "起卦",
+                isAccent: true,
+                action: onDivination
+            )
+
+            Hairline()
+
+            PracticeRow(
+                title: "易筋经十二式",
+                subtitle: yijinjingSubtitle,
+                actionLabel: yijinjingManager.isActive ? "继续" : "跟练",
+                isAccent: false,
+                action: onYiJinJing
+            )
+        }
+    }
+
+    private var yijinjingSubtitle: String {
+        switch yijinjingManager.state {
+        case .running:
+            return "正在第 \(yijinjingManager.currentPosture.indexLabel)/12 式 · \(yijinjingManager.currentPosture.shortName)"
+        case .paused:
+            return "已暂停于第 \(yijinjingManager.currentPosture.indexLabel)/12 式 · \(yijinjingManager.currentPosture.shortName)"
+        case .completed:
+            return "十二式已完成 · 通调经络"
+        case .idle:
+            return "双视角古法导引 · \(yijinjingManager.totalMinutesLabel)"
         }
     }
 }
 
-private struct ActionBarItem: View {
+private struct PracticeRow: View {
     let title: String
-    let systemName: String
-    var isFocalDefault: Bool = false
+    let subtitle: String
+    let actionLabel: String
+    let isAccent: Bool
     let action: () -> Void
 
     @State private var hovering = false
 
     var body: some View {
-        Button {
-            action()
-        } label: {
-            VStack(spacing: 3) {
-                Rectangle()
-                    .fill(hovering ? Theme.accent : (isFocalDefault ? Theme.accent.opacity(0.45) : Color.clear))
-                    .frame(width: hovering ? 20 : 12, height: 1.5)
-                    .padding(.bottom, 1)
+        Button(action: action) {
+            HStack(spacing: 10) {
+                VStack(alignment: .leading, spacing: 2.5) {
+                    Text(title)
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(Theme.divineInk)
 
-                Image(systemName: systemName)
-                    .font(.system(size: 12.5, weight: .medium))
-                    .symbolRenderingMode(.hierarchical)
-                    .foregroundStyle(hovering ? Theme.accent : (isFocalDefault ? Theme.accent : Theme.textSecondary))
-                    .symbolEffect(.bounce, value: hovering)
-                    .accessibilityHidden(true)
+                    Text(subtitle)
+                        .font(.system(size: 10.5))
+                        .foregroundStyle(Theme.textSecondary)
+                        .lineLimit(1)
+                }
 
-                Text(title)
-                    .font(.system(size: 10, weight: hovering ? .semibold : .medium))
-                    .foregroundStyle(hovering ? Color.primary : Theme.textSecondary)
+                Spacer(minLength: 8)
+
+                HStack(spacing: 3) {
+                    Text(actionLabel)
+                    Image(systemName: "arrow.up.right")
+                        .font(.system(size: 9, weight: .semibold))
+                        .offset(x: hovering ? 1 : 0, y: hovering ? -1 : 0)
+                }
+                .font(.system(size: 10.5, weight: .semibold))
+                .foregroundStyle(isAccent ? Theme.accent : Theme.divineInk)
+                .padding(.horizontal, 9)
+                .frame(height: 24)
+                .background(
+                    RoundedRectangle(cornerRadius: 6, style: .continuous)
+                        .fill(isAccent ? Theme.accent.opacity(hovering ? 0.14 : 0.08) : (hovering ? Theme.innerFill : Color.clear))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 6, style: .continuous)
+                                .strokeBorder(isAccent ? Theme.accent.opacity(0.28) : Theme.hairline, lineWidth: 0.75)
+                        )
+                )
             }
-            .frame(maxWidth: .infinity)
-            .frame(height: 40)
-            .background {
-                RoundedRectangle(cornerRadius: 6, style: .continuous)
+            .padding(.vertical, 11)
+            .padding(.horizontal, 6)
+            .background(
+                RoundedRectangle(cornerRadius: 7, style: .continuous)
                     .fill(hovering ? Theme.hoverFill : Color.clear)
-            }
-            .animation(.spring(response: 0.24, dampingFraction: 0.72), value: hovering)
+            )
+            .padding(.horizontal, -6)
+            .animation(.easeOut(duration: 0.14), value: hovering)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

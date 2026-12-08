@@ -8,21 +8,16 @@ struct EventsSection: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Hairline()
-
             HStack(spacing: 5) {
-                Image(systemName: "calendar")
-                    .font(.system(size: 11, weight: .semibold))
-                    .accessibilityHidden(true)
-                Text("日程")
-                    .font(.system(size: 11, weight: .semibold))
+                Text("系统日程")
+                    .font(.system(size: 10.5, weight: .semibold))
+                    .foregroundStyle(Theme.textSecondary)
+                    .tracking(0.5)
                 Spacer(minLength: 0)
                 if service.isRequesting {
                     ProgressView().controlSize(.mini)
                 }
             }
-            .foregroundStyle(Theme.textSecondary)
-            .padding(.top, 8)
 
             if let error = service.errorMessage {
                 Text(error)
@@ -42,7 +37,7 @@ struct EventsSection: View {
                                 .frame(maxHeight: .infinity)
                                 .accessibilityHidden(true)
                             Text(event.timeText)
-                                .font(.system(size: 10, design: .rounded))
+                                .font(.system(size: 10, design: .monospaced))
                                 .foregroundStyle(Theme.textTertiary)
                                 .frame(width: 78, alignment: .leading)
                             Text(event.title)

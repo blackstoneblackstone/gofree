@@ -9,12 +9,21 @@ struct Chip: View {
         HStack(spacing: 4) {
             Circle()
                 .fill(color)
-                .frame(width: 4, height: 4)
+                .frame(width: 3.5, height: 3.5)
             Text(text)
-                .font(.system(size: 10, weight: .medium))
+                .font(.system(size: 9.5, weight: .semibold))
                 .foregroundStyle(color)
         }
-        .padding(.vertical, 1.5)
+        .padding(.horizontal, 6)
+        .padding(.vertical, 2)
+        .background(
+            RoundedRectangle(cornerRadius: 5, style: .continuous)
+                .fill(color.opacity(0.08))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 5, style: .continuous)
+                        .strokeBorder(color.opacity(0.24), lineWidth: 0.75)
+                )
+        )
         .help(help)
     }
 }

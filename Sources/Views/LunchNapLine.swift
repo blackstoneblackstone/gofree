@@ -51,21 +51,26 @@ struct LunchNapLine: View {
             Button {
                 onOpen()
             } label: {
-                Text("查看")
+                Text(manager.isActive ? "查看" : "开始")
                     .font(.system(size: 10, weight: .semibold))
-                    .foregroundStyle(Theme.accent)
-                    .padding(.horizontal, 6)
+                    .foregroundStyle(Theme.divineInk)
+                    .padding(.horizontal, 8)
                     .frame(height: 20)
+                    .background(
+                        RoundedRectangle(cornerRadius: 6, style: .continuous)
+                            .fill(Theme.innerFill)
+                    )
             }
             .buttonStyle(.plain)
             .pointerCursor()
         }
+        .padding(.vertical, 10)
         .padding(.horizontal, 6)
-        .padding(.vertical, 4)
         .background {
-            RoundedRectangle(cornerRadius: 6, style: .continuous)
+            RoundedRectangle(cornerRadius: 7, style: .continuous)
                 .fill(hovering ? Theme.hoverFill : Color.clear)
         }
+        .padding(.horizontal, -6)
         .contentShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
         .onTapGesture {
             onOpen()

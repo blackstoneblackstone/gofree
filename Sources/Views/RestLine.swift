@@ -16,12 +16,17 @@ struct RestLine: View {
                 .frame(width: 18)
                 .accessibilityHidden(true)
 
-            Text(statusText)
-                .font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(Color.primary)
-                .monospacedDigit()
-                .lineLimit(1)
-                .contentTransition(.numericText())
+            HStack(spacing: 5) {
+                if manager.activeSession != nil || (!manager.isPaused && !manager.isSuppressedByCasting && !manager.isOutsideWorkHours) {
+                    LivePulseDot(color: Theme.accent, size: 4.5, animated: manager.activeSession != nil)
+                }
+                Text(statusText)
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(Theme.divineInk)
+                    .monospacedDigit()
+                    .lineLimit(1)
+                    .contentTransition(.numericText())
+            }
 
             if let sub = subText {
                 Text(sub)
@@ -55,12 +60,15 @@ struct RestLine: View {
                     Text("歇一下")
                         .font(.system(size: 10, weight: .semibold))
                         .foregroundStyle(Theme.accent)
-                        .padding(.horizontal, 6)
+                        .padding(.horizontal, 7)
                         .frame(height: 20)
-                        .overlay(alignment: .bottom) {
-                            Rectangle()
-                                .fill(Theme.accent.opacity(0.7))
-                                .frame(height: 1)
+                        .background {
+                            RoundedRectangle(cornerRadius: 6, style: .continuous)
+                                .fill(Theme.accent.opacity(0.10))
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: 6, style: .continuous)
+                                        .strokeBorder(Theme.accent.opacity(0.28), lineWidth: 0.75)
+                                )
                         }
                 }
                 .buttonStyle(.plain)
@@ -80,12 +88,13 @@ struct RestLine: View {
                 .pointerCursor()
             }
         }
+        .padding(.vertical, 10)
         .padding(.horizontal, 6)
-        .padding(.vertical, 4)
         .background {
-            RoundedRectangle(cornerRadius: 6, style: .continuous)
+            RoundedRectangle(cornerRadius: 7, style: .continuous)
                 .fill(hovering ? Theme.hoverFill : Color.clear)
         }
+        .padding(.horizontal, -6)
         .contentShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
         .onTapGesture {
             onOpen()
@@ -136,13 +145,13 @@ struct RestLine: View {
         let completed = manager.completedTodayCount
         let busy = manager.busyTodayCount
         if completed > 0 && busy > 0 {
-            return "今日歇 \(completed) · 忙 \(busy)"
+            return "今日歇 \(completed) · 跳过 \(busy)"
         }
         if completed > 0 {
             return "今日 \(completed) 次"
         }
         if busy > 0 {
-            return "今日忙死 \(busy) 次"
+            return "跳过 \(busy) 次"
         }
         return nil
     }

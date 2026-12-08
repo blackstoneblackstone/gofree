@@ -18,9 +18,8 @@ struct WeatherLine: View {
                 .accessibilityHidden(true)
 
             Text(verbatim: mainValue)
-                .font(.system(size: 13, weight: .bold, design: .rounded))
-                .monospacedDigit()
-                .foregroundStyle(day == nil ? Theme.textTertiary : Color.primary)
+                .font(.system(size: 12.5, weight: .bold, design: .monospaced))
+                .foregroundStyle(day == nil ? Theme.textTertiary : Theme.divineInk)
                 .contentTransition(.numericText())
 
             Text(condition)
@@ -45,8 +44,8 @@ struct WeatherLine: View {
                     .lineLimit(1)
             }
         }
-        .padding(.horizontal, 6)
-        .padding(.vertical, 4)
+        .padding(.horizontal, 11)
+        .padding(.vertical, 8)
         .accessibilityElement(children: .combine)
     }
 

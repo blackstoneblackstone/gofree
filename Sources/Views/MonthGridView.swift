@@ -18,8 +18,8 @@ struct MonthGridView: View {
             LazyVGrid(columns: Self.columns, spacing: 0) {
                 ForEach(Array(Self.weekdayTitles.enumerated()), id: \.offset) { index, title in
                     Text(title)
-                        .font(.system(size: 10, weight: .semibold))
-                        .foregroundStyle(index >= 5 ? Theme.weekend.opacity(0.9) : Theme.weekdayHeader)
+                        .font(.system(size: 9.5, weight: .medium))
+                        .foregroundStyle(index >= 5 ? Theme.weekend : Theme.weekdayHeader)
                         .frame(maxWidth: .infinity)
                         .frame(height: 18)
                 }

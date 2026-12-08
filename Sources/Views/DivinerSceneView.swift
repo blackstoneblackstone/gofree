@@ -38,7 +38,7 @@ enum DivinerPhase: Equatable {
     var tint: Color {
         switch self {
         case .idle: return Theme.accent
-        case .cleanse: return Color(red: 0.14, green: 0.62, blue: 0.86)
+        case .cleanse: return Theme.jieqi
         case .focus: return Theme.accent
         case .pray: return Theme.earnings
         case .casting: return Theme.accent

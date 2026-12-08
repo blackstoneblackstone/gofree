@@ -16,10 +16,15 @@ struct MusicLine: View {
                 .frame(width: 18)
                 .accessibilityHidden(true)
 
-            Text(titleText)
-                .font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(Color.primary)
-                .lineLimit(1)
+            HStack(spacing: 5) {
+                if manager.isPlaying {
+                    LivePulseDot(color: Theme.accent, size: 4.5)
+                }
+                Text(titleText)
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(Theme.divineInk)
+                    .lineLimit(1)
+            }
 
             if let sub = subText {
                 Text(sub)
@@ -73,12 +78,13 @@ struct MusicLine: View {
                     .frame(height: 20)
             }
         }
+        .padding(.vertical, 10)
         .padding(.horizontal, 6)
-        .padding(.vertical, 4)
         .background {
-            RoundedRectangle(cornerRadius: 6, style: .continuous)
+            RoundedRectangle(cornerRadius: 7, style: .continuous)
                 .fill(hovering ? Theme.hoverFill : Color.clear)
         }
+        .padding(.horizontal, -6)
         .contentShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
         .onTapGesture {
             onOpen()
@@ -92,9 +98,29 @@ struct MusicLine: View {
             return manager.downloadStatus ?? "正在下载工作音乐…"
         }
         if let track = manager.currentTrack {
-            return track.title
+            return Self.cleanedTitle(track.title)
         }
         return "专注音乐 · 支持 YouTube 下载"
+    }
+
+    /// 清理 YouTube 标题中的装饰性符号与冗长频道后缀，保持桌面界面安静克制
+    private static func cleanedTitle(_ raw: String) -> String {
+        let stripped = raw.replacingOccurrences(
+            of: #"[▼▲★☆◆◇●■□【】🔥🎵🎶✨⚡]+"#,
+            with: " ",
+            options: .regularExpression
+        )
+        let collapsed = stripped
+            .components(separatedBy: .whitespacesAndNewlines)
+            .filter { !$0.isEmpty }
+            .joined(separator: " ")
+
+        for sep in ["｜", "|"] {
+            if let range = collapsed.range(of: sep), collapsed.distance(from: collapsed.startIndex, to: range.lowerBound) >= 8 {
+                return String(collapsed[..<range.lowerBound]).trimmingCharacters(in: .whitespaces)
+            }
+        }
+        return collapsed
     }
 
     private var subText: String? {

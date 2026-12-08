@@ -41,8 +41,8 @@ enum YiJinJingWindow {
         window.isMovableByWindowBackground = true
         window.backgroundColor = NSColor(name: nil) { appearance in
             appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
-                ? Theme.rgb(24, 23, 21)
-                : Theme.rgb(246, 243, 236)
+                ? Theme.rgb(20, 20, 22)
+                : Theme.rgb(247, 245, 240)
         }
         window.contentView = hosting
         window.isReleasedWhenClosed = false

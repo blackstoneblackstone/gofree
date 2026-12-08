@@ -15,17 +15,16 @@ struct ExpandedCalendarView: View {
             header
             Hairline()
 
-            HStack(alignment: .top, spacing: 16) {
+            HStack(alignment: .top, spacing: 18) {
                 monthColumn(store.key)
                 Rectangle()
                     .fill(Theme.hairline)
                     .frame(width: 0.5)
-                    .padding(.horizontal, 2)
                 monthColumn(rightKey)
             }
-            .padding(.horizontal, 18)
-            .padding(.top, 12)
-            .padding(.bottom, 16)
+            .padding(.horizontal, 20)
+            .padding(.top, 14)
+            .padding(.bottom, 18)
         }
         .frame(width: Self.width)
         .background(OpticalBackdrop())

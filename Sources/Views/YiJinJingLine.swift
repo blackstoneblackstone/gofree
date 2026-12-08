@@ -60,11 +60,13 @@ struct YiJinJingLine: View {
             .buttonStyle(.plain)
             .pointerCursor()
         }
-        .padding(.horizontal, 6)
-        .padding(.vertical, 4)
+        .padding(.horizontal, 11)
+        .padding(.vertical, 8)
         .background {
-            RoundedRectangle(cornerRadius: 6, style: .continuous)
+            RoundedRectangle(cornerRadius: 8, style: .continuous)
                 .fill(hovering ? Theme.hoverFill : Color.clear)
+                .padding(.horizontal, 3)
+                .padding(.vertical, 1)
         }
         .contentShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
         .onTapGesture {
