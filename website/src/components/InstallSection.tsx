@@ -7,7 +7,7 @@ const STEPS = [
   {
     step: "01",
     title: "下载最新版 DMG",
-    detail: "从 GitHub Releases 获取 Apple Silicon 构建包（要求 macOS 15.0 Sequoia 及以上）。",
+    detail: "从 GitHub Releases 获取通用构建包（支持 Apple Silicon 与 Intel Mac，要求 macOS 15.0 Sequoia 及以上）。",
   },
   {
     step: "02",

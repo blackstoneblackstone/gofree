@@ -47,13 +47,14 @@ jobs:
 
       - name: Run self-test
         run: |
+          lipo -info ./build/Build/Products/Release/gofree.app/Contents/MacOS/gofree
           ./build/Build/Products/Release/gofree.app/Contents/MacOS/gofree --selftest
 
       - name: Prepare release assets
         run: |
           TAG="${{ steps.version.outputs.tag }}"
-          cp dist/gofree.dmg "dist/gofree-${TAG}-arm64.dmg"
-          (cd dist && shasum -a 256 "gofree-${TAG}-arm64.dmg" > SHA256SUMS.txt)
+          cp dist/gofree.dmg "dist/gofree-${TAG}-universal.dmg"
+          (cd dist && shasum -a 256 "gofree-${TAG}-universal.dmg" > SHA256SUMS.txt)
           ls -lh dist/
 
       - name: Create GitHub Release
@@ -62,7 +63,7 @@ jobs:
         run: |
           TAG="${{ steps.version.outputs.tag }}"
           gh release create "$TAG" \
-            "dist/gofree-${TAG}-arm64.dmg" \
+            "dist/gofree-${TAG}-universal.dmg" \
             "dist/SHA256SUMS.txt" \
             --title "gofree ${TAG}" \
             --generate-notes \

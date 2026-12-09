@@ -113,9 +113,9 @@
 
 ## 安装与使用
 
-> 系统要求：**macOS 15.0（Sequoia）及以上**（Apple Silicon）
+> 系统要求：**macOS 15.0（Sequoia）及以上**（Apple Silicon / Intel 通用）
 
-1. 前往 [Releases 页面](https://github.com/blackstoneblackstone/gofree/releases/latest) 下载最新的 `gofree-v*-arm64.dmg`。
+1. 前往 [Releases 页面](https://github.com/blackstoneblackstone/gofree/releases/latest) 下载最新的 `gofree-v*-universal.dmg`。
 2. 双击打开 DMG，将 `gofree.app` 拖入 `Applications` 文件夹。
 3. **首次打开说明**：本项目采用 ad-hoc 签名（未经过付费 Apple 开发者账号公证），首次启动如遇系统 Gatekeeper 拦截，任选以下一种方式放行即可：
    - 打开「系统设置 → 隐私与安全性」，在底部找到 `gofree`，点击「仍要打开」；

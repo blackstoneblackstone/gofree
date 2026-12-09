@@ -51,7 +51,7 @@ export function ClosingCTA() {
                 按下 ESC，把自由还给自己
               </h2>
               <p className="mt-1.5 text-[14.5px] text-[#9E9EA9]">
-                macOS 15.0+ Apple Silicon · MIT 开源协议 · 无广告、无后台上报
+                macOS 15.0+（Apple Silicon / Intel） · MIT 开源协议 · 无广告、无后台上报
               </p>
             </div>
           </div>
