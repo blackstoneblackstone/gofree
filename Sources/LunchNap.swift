@@ -100,6 +100,7 @@ final class LunchNapManager {
     var reminderEnabled: Bool = false {
         didSet {
             defaults.set(reminderEnabled, forKey: DefaultsKey.reminderEnabled)
+            syncTicker()
         }
     }
 
@@ -117,6 +118,7 @@ final class LunchNapManager {
 
     private var audioPlayer: AVAudioPlayer?
     private var ticker: Timer?
+    private var tickerInterval: TimeInterval = 0
     private var started = false
     private var lastRemindedDayKey: String = ""
 
@@ -243,7 +245,8 @@ final class LunchNapManager {
         guard !started else { return }
         started = true
         loadTodayCount()
-        startTicker()
+        syncTicker()
+        checkDailyReminder()
     }
 
     // MARK: - 午休控制
@@ -253,6 +256,7 @@ final class LunchNapManager {
         stopAudio()
         remainingSeconds = Self.totalDurationSeconds
         state = .running
+        syncTicker()
         if autoplayAudio {
             startAudio(at: 0)
         }
@@ -265,8 +269,10 @@ final class LunchNapManager {
             state = .paused
             audioPlayer?.pause()
             isAudioPlaying = false
+            syncTicker()
         case .paused:
             state = .running
+            syncTicker()
             if let player = audioPlayer {
                 player.play()
                 isAudioPlaying = player.isPlaying
@@ -285,6 +291,7 @@ final class LunchNapManager {
         if state == .idle || state == .completed {
             state = .paused
         }
+        syncTicker()
         if let player = audioPlayer {
             let audioTarget = min(max(0, clamped), max(0, player.duration - 0.5))
             player.currentTime = audioTarget
@@ -308,6 +315,7 @@ final class LunchNapManager {
                 playGentleSound(named: "Tink")
             }
         }
+        syncTicker()
     }
 
     /// 重置回到未开始状态
@@ -315,6 +323,7 @@ final class LunchNapManager {
         stopAudio()
         state = .idle
         remainingSeconds = Self.totalDurationSeconds
+        syncTicker()
     }
 
     /// 预览截图辅助：模拟正在午休中
@@ -371,13 +380,34 @@ final class LunchNapManager {
 
     // MARK: - 定时器
 
-    private func startTicker() {
+    private func syncTicker() {
+        let desiredInterval: TimeInterval
+        let desiredTolerance: TimeInterval
+        if state == .running {
+            desiredInterval = 1
+            desiredTolerance = 0.15
+        } else if started && reminderEnabled {
+            desiredInterval = 30
+            desiredTolerance = 5.0
+        } else {
+            ticker?.invalidate()
+            ticker = nil
+            tickerInterval = 0
+            return
+        }
+
+        if ticker != nil, tickerInterval == desiredInterval {
+            return
+        }
+
         ticker?.invalidate()
-        let timer = Timer(timeInterval: 1, repeats: true) { [weak self] _ in
+        tickerInterval = desiredInterval
+        let timer = Timer(timeInterval: desiredInterval, repeats: true) { [weak self] _ in
             Task { @MainActor in
                 self?.tick()
             }
         }
+        timer.tolerance = desiredTolerance
         RunLoop.main.add(timer, forMode: .common)
         ticker = timer
     }
@@ -437,7 +467,7 @@ final class LunchNapManager {
         }
     }
 
-    private func refreshTodayCountIfNeeded() {
+    func refreshTodayCountIfNeeded() {
         let today = Self.todayKey()
         if defaults.string(forKey: DefaultsKey.completedDate) != today, completedTodayCount != 0 {
             completedTodayCount = 0

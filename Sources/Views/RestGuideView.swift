@@ -55,6 +55,9 @@ struct RestGuideView: View {
             .frame(maxWidth: .infinity)
         }
         .background(Theme.divineSurface)
+        .onAppear {
+            manager.refreshCastingStatus()
+        }
         .onChange(of: manager.currentActivity.id) { _, _ in
             previewActivity = manager.currentActivity
             previewStepIndex = 0

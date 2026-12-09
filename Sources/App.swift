@@ -10,7 +10,18 @@ enum GofreeMain {
             let exitCode = MainActor.assumeIsolated { CLIRunner.run() }
             if let exitCode { exit(exitCode) }
         }
+        ensureDefaultMenuBarPosition()
         GofreeApp.main()
+    }
+
+    /// 首次启动时将菜单栏状态项默认排在第三方图标最右侧（紧贴系统控制中心/时钟左侧）；
+    /// 若用户后续按住 ⌘ 手动拖动，macOS 会覆盖该键，不再干预。
+    // shortcut: 依赖 MenuBarExtra 未命名状态项默认 autosaveName ("Item-0")，若未来 macOS 更改键名则需改用显式 NSStatusItem.autosaveName
+    private static func ensureDefaultMenuBarPosition() {
+        let key = "NSStatusItem Preferred Position Item-0"
+        if UserDefaults.standard.object(forKey: key) == nil {
+            UserDefaults.standard.set(1.0, forKey: key)
+        }
     }
 }
 

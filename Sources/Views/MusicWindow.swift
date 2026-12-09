@@ -11,6 +11,11 @@ enum MusicWindow {
         window === candidate
     }
 
+    static var isVisibleOrStandalone: Bool {
+        guard let window else { return true }
+        return window.isVisible && window.occlusionState.contains(.visible)
+    }
+
     static func open() {
         NSApp.activate(ignoringOtherApps: true)
         dismissMenuBarWindow()

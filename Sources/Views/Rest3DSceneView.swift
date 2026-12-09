@@ -77,6 +77,104 @@ struct Rest3DSceneView: View {
 
 // MARK: - SceneKit USDZ Loader
 
+/// 按窗口可见性、遮挡态与视图隐藏态自动启停渲染的 SCNView，避免关窗/隐藏后仍在后台空转 Metal 帧
+final class VisibilityAwareSCNView: SCNView {
+    private var visibilityObservers: [NSObjectProtocol] = []
+
+    deinit {
+        for observer in visibilityObservers {
+            NotificationCenter.default.removeObserver(observer)
+        }
+        visibilityObservers.removeAll()
+        if isPlaying { isPlaying = false }
+        if scene?.isPaused == false { scene?.isPaused = true }
+    }
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        for observer in visibilityObservers {
+            NotificationCenter.default.removeObserver(observer)
+        }
+        visibilityObservers.removeAll()
+
+        guard let window else {
+            pauseRendering()
+            return
+        }
+
+        let center = NotificationCenter.default
+        visibilityObservers.append(
+            center.addObserver(
+                forName: NSWindow.didChangeOcclusionStateNotification,
+                object: window,
+                queue: .main
+            ) { [weak self] _ in
+                self?.syncPlaybackWithVisibility()
+            }
+        )
+        visibilityObservers.append(
+            center.addObserver(
+                forName: NSWindow.didDeminiaturizeNotification,
+                object: window,
+                queue: .main
+            ) { [weak self] _ in
+                self?.syncPlaybackWithVisibility()
+            }
+        )
+        visibilityObservers.append(
+            center.addObserver(
+                forName: NSWindow.didMiniaturizeNotification,
+                object: window,
+                queue: .main
+            ) { [weak self] _ in
+                self?.pauseRendering()
+            }
+        )
+        visibilityObservers.append(
+            center.addObserver(
+                forName: NSWindow.willCloseNotification,
+                object: window,
+                queue: .main
+            ) { [weak self] _ in
+                self?.pauseRendering()
+            }
+        )
+
+        syncPlaybackWithVisibility()
+    }
+
+    override func viewDidHide() {
+        super.viewDidHide()
+        pauseRendering()
+    }
+
+    override func viewDidUnhide() {
+        super.viewDidUnhide()
+        syncPlaybackWithVisibility()
+    }
+
+    func syncPlaybackWithVisibility() {
+        let shouldPlay = !isHiddenOrHasHiddenAncestor
+            && (window?.isVisible == true)
+            && (window?.occlusionState.contains(.visible) == true)
+        if isPlaying != shouldPlay {
+            isPlaying = shouldPlay
+        }
+        if scene?.isPaused != !shouldPlay {
+            scene?.isPaused = !shouldPlay
+        }
+    }
+
+    func pauseRendering() {
+        if isPlaying {
+            isPlaying = false
+        }
+        if scene?.isPaused == false {
+            scene?.isPaused = true
+        }
+    }
+}
+
 private struct RestUSDZViewRepresentable: NSViewRepresentable {
     let activityID: String
     let fitFactor: Double
@@ -90,28 +188,35 @@ private struct RestUSDZViewRepresentable: NSViewRepresentable {
         Coordinator()
     }
 
-    func makeNSView(context: Context) -> SCNView {
-        let view = SCNView(frame: .zero)
+    func makeNSView(context: Context) -> VisibilityAwareSCNView {
+        let view = VisibilityAwareSCNView(frame: .zero)
         view.backgroundColor = .clear
         view.antialiasingMode = .multisampling4X
         view.autoenablesDefaultLighting = false
         view.allowsCameraControl = true
         view.defaultCameraController.interactionMode = .orbitTurntable
         view.defaultCameraController.inertiaEnabled = true
-        view.isPlaying = true
+        view.preferredFramesPerSecond = 60
         view.loops = true
         context.coordinator.currentActivityID = activityID
         context.coordinator.currentFitFactor = fitFactor
         view.scene = RestUSDZSceneLoader.loadScene(for: activityID, fitFactor: fitFactor)
+        view.syncPlaybackWithVisibility()
         return view
     }
 
-    func updateNSView(_ nsView: SCNView, context: Context) {
-        guard context.coordinator.currentActivityID != activityID || context.coordinator.currentFitFactor != fitFactor else { return }
-        context.coordinator.currentActivityID = activityID
-        context.coordinator.currentFitFactor = fitFactor
-        nsView.scene = RestUSDZSceneLoader.loadScene(for: activityID, fitFactor: fitFactor)
-        nsView.isPlaying = true
+    func updateNSView(_ nsView: VisibilityAwareSCNView, context: Context) {
+        if context.coordinator.currentActivityID != activityID || context.coordinator.currentFitFactor != fitFactor {
+            context.coordinator.currentActivityID = activityID
+            context.coordinator.currentFitFactor = fitFactor
+            nsView.scene = RestUSDZSceneLoader.loadScene(for: activityID, fitFactor: fitFactor)
+        }
+        nsView.syncPlaybackWithVisibility()
+    }
+
+    static func dismantleNSView(_ nsView: VisibilityAwareSCNView, coordinator: Coordinator) {
+        nsView.pauseRendering()
+        nsView.scene = nil
     }
 }
 

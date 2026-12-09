@@ -389,6 +389,8 @@ final class YiJinJingManager {
             speakCurrentPosture()
         case .running:
             state = .paused
+            ticker?.invalidate()
+            ticker = nil
             speechSynthesizer.stopSpeaking(at: .immediate)
         case .paused:
             state = .running
@@ -469,6 +471,7 @@ final class YiJinJingManager {
                 self?.tick()
             }
         }
+        timer.tolerance = 0.15
         RunLoop.main.add(timer, forMode: .common)
         ticker = timer
     }

@@ -705,7 +705,7 @@ private struct AnimatedGIFView: NSViewRepresentable {
     final class AspectFillContainer: NSView {
         let imageView: NSImageView = {
             let iv = NSImageView()
-            iv.animates = true
+            iv.animates = false
             iv.imageScaling = .scaleProportionallyUpOrDown
             iv.imageFrameStyle = .none
             iv.isEditable = false
@@ -713,6 +713,8 @@ private struct AnimatedGIFView: NSViewRepresentable {
             iv.setContentCompressionResistancePriority(.defaultLow, for: .vertical)
             return iv
         }()
+
+        private var visibilityObservers: [NSObjectProtocol] = []
 
         override init(frame frameRect: NSRect) {
             super.init(frame: frameRect)
@@ -723,6 +725,86 @@ private struct AnimatedGIFView: NSViewRepresentable {
 
         required init?(coder: NSCoder) {
             fatalError("init(coder:) has not been implemented")
+        }
+
+        deinit {
+            for observer in visibilityObservers {
+                NotificationCenter.default.removeObserver(observer)
+            }
+            visibilityObservers.removeAll()
+            imageView.animates = false
+        }
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            for observer in visibilityObservers {
+                NotificationCenter.default.removeObserver(observer)
+            }
+            visibilityObservers.removeAll()
+
+            guard let window else {
+                imageView.animates = false
+                return
+            }
+
+            let center = NotificationCenter.default
+            visibilityObservers.append(
+                center.addObserver(
+                    forName: NSWindow.didChangeOcclusionStateNotification,
+                    object: window,
+                    queue: .main
+                ) { [weak self] _ in
+                    self?.syncAnimationWithVisibility()
+                }
+            )
+            visibilityObservers.append(
+                center.addObserver(
+                    forName: NSWindow.didDeminiaturizeNotification,
+                    object: window,
+                    queue: .main
+                ) { [weak self] _ in
+                    self?.syncAnimationWithVisibility()
+                }
+            )
+            visibilityObservers.append(
+                center.addObserver(
+                    forName: NSWindow.didMiniaturizeNotification,
+                    object: window,
+                    queue: .main
+                ) { [weak self] _ in
+                    self?.imageView.animates = false
+                }
+            )
+            visibilityObservers.append(
+                center.addObserver(
+                    forName: NSWindow.willCloseNotification,
+                    object: window,
+                    queue: .main
+                ) { [weak self] _ in
+                    self?.imageView.animates = false
+                }
+            )
+
+            syncAnimationWithVisibility()
+        }
+
+        override func viewDidHide() {
+            super.viewDidHide()
+            imageView.animates = false
+        }
+
+        override func viewDidUnhide() {
+            super.viewDidUnhide()
+            syncAnimationWithVisibility()
+        }
+
+        func syncAnimationWithVisibility() {
+            let shouldAnimate = !isHiddenOrHasHiddenAncestor
+                && (window?.isVisible == true)
+                && (window?.occlusionState.contains(.visible) == true)
+            if imageView.animates != shouldAnimate {
+                imageView.animates = shouldAnimate
+            }
         }
 
         override func layout() {
@@ -758,16 +840,20 @@ private struct AnimatedGIFView: NSViewRepresentable {
     func updateNSView(_ nsView: AspectFillContainer, context: Context) {
         if context.coordinator.currentURL != url {
             loadGIF(into: nsView, coordinator: context.coordinator)
-        } else if !nsView.imageView.animates {
-            nsView.imageView.animates = true
+        } else {
+            nsView.syncAnimationWithVisibility()
         }
+    }
+
+    static func dismantleNSView(_ nsView: AspectFillContainer, coordinator: Coordinator) {
+        nsView.imageView.animates = false
     }
 
     private func loadGIF(into container: AspectFillContainer, coordinator: Coordinator) {
         coordinator.currentURL = url
         container.imageView.animates = false
         container.imageView.image = NSImage(contentsOf: url)
-        container.imageView.animates = true
+        container.syncAnimationWithVisibility()
         container.updateImageViewFrame()
     }
 }

@@ -100,6 +100,9 @@ struct RestLine: View {
             onOpen()
         }
         .onHover { hovering = $0 }
+        .onAppear {
+            manager.refreshCastingStatus()
+        }
         .pointerCursor()
     }
 

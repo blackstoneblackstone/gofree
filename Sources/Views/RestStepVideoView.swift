@@ -227,7 +227,7 @@ final class RestLoopingVideoNSView: NSView {
     private var queuePlayer: AVQueuePlayer?
     private var playerLooper: AVPlayerLooper?
     private var currentResourceName: String = ""
-    private var occlusionObserver: NSObjectProtocol?
+    private var visibilityObservers: [NSObjectProtocol] = []
 
     private static let posterCache = NSCache<NSString, NSImage>()
 
@@ -248,10 +248,19 @@ final class RestLoopingVideoNSView: NSView {
     }
 
     deinit {
-        if let occlusionObserver {
-            NotificationCenter.default.removeObserver(occlusionObserver)
+        teardown()
+    }
+
+    func teardown() {
+        for observer in visibilityObservers {
+            NotificationCenter.default.removeObserver(observer)
         }
+        visibilityObservers.removeAll()
         queuePlayer?.pause()
+        playerLooper?.disableLooping()
+        playerLooper = nil
+        queuePlayer = nil
+        playerLayer.player = nil
     }
 
     override func layout() {
@@ -264,21 +273,34 @@ final class RestLoopingVideoNSView: NSView {
 
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
-        if let occlusionObserver {
-            NotificationCenter.default.removeObserver(occlusionObserver)
-            self.occlusionObserver = nil
+        for observer in visibilityObservers {
+            NotificationCenter.default.removeObserver(observer)
         }
+        visibilityObservers.removeAll()
+
         guard let window else {
             queuePlayer?.pause()
             return
         }
-        occlusionObserver = NotificationCenter.default.addObserver(
-            forName: NSWindow.didChangeOcclusionStateNotification,
-            object: window,
-            queue: .main
-        ) { [weak self] _ in
-            self?.syncPlaybackWithVisibility()
-        }
+        let center = NotificationCenter.default
+        visibilityObservers.append(
+            center.addObserver(
+                forName: NSWindow.didChangeOcclusionStateNotification,
+                object: window,
+                queue: .main
+            ) { [weak self] _ in
+                self?.syncPlaybackWithVisibility()
+            }
+        )
+        visibilityObservers.append(
+            center.addObserver(
+                forName: NSWindow.willCloseNotification,
+                object: window,
+                queue: .main
+            ) { [weak self] _ in
+                self?.queuePlayer?.pause()
+            }
+        )
         syncPlaybackWithVisibility()
     }
 
@@ -408,5 +430,9 @@ private struct RestLoopingVideoRepresentable: NSViewRepresentable {
 
     func updateNSView(_ nsView: RestLoopingVideoNSView, context: Context) {
         nsView.configure(resourceName: resourceName, isMuted: isMuted)
+    }
+
+    static func dismantleNSView(_ nsView: RestLoopingVideoNSView, coordinator: ()) {
+        nsView.teardown()
     }
 }

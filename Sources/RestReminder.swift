@@ -878,6 +878,7 @@ final class RestReminderManager {
                 self?.tick()
             }
         }
+        timer.tolerance = 0.25
         RunLoop.main.add(timer, forMode: .common)
         ticker = timer
     }
@@ -900,12 +901,17 @@ final class RestReminderManager {
     func processTick(now: Date = Date()) {
         refreshTodayCountIfNeeded()
 
-        // 每 3 秒检查一次投屏/共享屏幕状态，开销极低
+        // 仅在存在可见窗口且距上次检查满 15 秒时刷新投屏状态，避免后台空闲时反复向 WindowServer 拉窗口列表
         if managesPopupWindow {
             castCheckCounter += 1
-            if castCheckCounter >= 3 {
+            if castCheckCounter >= 15 {
                 castCheckCounter = 0
-                refreshCastingStatus()
+                let hasVisibleWindow = NSApp != nil && NSApp.windows.contains {
+                    $0.isVisible && $0.occlusionState.contains(.visible)
+                }
+                if hasVisibleWindow {
+                    refreshCastingStatus()
+                }
             }
         }
 
@@ -968,7 +974,7 @@ final class RestReminderManager {
         }
     }
 
-    private func refreshCastingStatus() {
+    func refreshCastingStatus() {
         guard AppSettings.shared.restSuppressWhenCasting else {
             if isSuppressedByCasting {
                 isSuppressedByCasting = false

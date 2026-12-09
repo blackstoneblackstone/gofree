@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 
 /// 「专注音乐」主视图（横向双栏布局）：左栏播放器与 YouTube 下载器，右栏完整工作歌单
@@ -6,6 +7,7 @@ struct MusicPlayerView: View {
     @State private var urlDraft = ""
     @State private var isScrubbing = false
     @State private var scrubTime: TimeInterval = 0
+    @State private var isWindowVisible = true
 
     static let defaultWidth: CGFloat = 760
     static let defaultHeight: CGFloat = 440
@@ -29,6 +31,17 @@ struct MusicPlayerView: View {
         .background(Theme.divineSurface)
         .onAppear {
             manager.reloadLibrary()
+            isWindowVisible = MusicWindow.isVisibleOrStandalone
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didChangeOcclusionStateNotification)) { note in
+            if let win = note.object as? NSWindow, MusicWindow.isMusicWindow(win) {
+                isWindowVisible = win.isVisible && win.occlusionState.contains(.visible)
+            }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.willCloseNotification)) { note in
+            if let win = note.object as? NSWindow, MusicWindow.isMusicWindow(win) {
+                isWindowVisible = false
+            }
         }
     }
 
@@ -52,7 +65,7 @@ struct MusicPlayerView: View {
                                 .strokeBorder(Theme.accent.opacity(0.28), lineWidth: 0.8)
                         }
 
-                    EqualizerBars(isPlaying: manager.isPlaying)
+                    EqualizerBars(isPlaying: manager.isPlaying, isVisible: isWindowVisible)
                 }
                 .frame(width: 52, height: 52)
 
@@ -504,9 +517,10 @@ struct MusicPlayerView: View {
 /// 简洁动态频谱条
 private struct EqualizerBars: View {
     let isPlaying: Bool
+    var isVisible: Bool = true
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: isPlaying ? 0.14 : 1.0)) { context in
+        TimelineView(.animation(minimumInterval: 0.14, paused: !isPlaying || !isVisible)) { context in
             let t = context.date.timeIntervalSinceReferenceDate
             HStack(alignment: .bottom, spacing: 3.5) {
                 ForEach(0..<4, id: \.self) { idx in

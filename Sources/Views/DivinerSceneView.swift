@@ -113,26 +113,33 @@ private struct DivineUSDZViewRepresentable: NSViewRepresentable {
         Coordinator()
     }
 
-    func makeNSView(context: Context) -> SCNView {
-        let view = SCNView(frame: .zero)
+    func makeNSView(context: Context) -> VisibilityAwareSCNView {
+        let view = VisibilityAwareSCNView(frame: .zero)
         view.backgroundColor = .clear
         view.antialiasingMode = .multisampling4X
         view.autoenablesDefaultLighting = false
         view.allowsCameraControl = true
         view.defaultCameraController.interactionMode = .orbitTurntable
         view.defaultCameraController.inertiaEnabled = true
-        view.isPlaying = true
+        view.preferredFramesPerSecond = 60
         view.loops = true
         context.coordinator.currentModelName = modelName
         view.scene = DivineUSDZLoader.loadScene(named: modelName)
+        view.syncPlaybackWithVisibility()
         return view
     }
 
-    func updateNSView(_ nsView: SCNView, context: Context) {
-        guard context.coordinator.currentModelName != modelName else { return }
-        context.coordinator.currentModelName = modelName
-        nsView.scene = DivineUSDZLoader.loadScene(named: modelName)
-        nsView.isPlaying = true
+    func updateNSView(_ nsView: VisibilityAwareSCNView, context: Context) {
+        if context.coordinator.currentModelName != modelName {
+            context.coordinator.currentModelName = modelName
+            nsView.scene = DivineUSDZLoader.loadScene(named: modelName)
+        }
+        nsView.syncPlaybackWithVisibility()
+    }
+
+    static func dismantleNSView(_ nsView: VisibilityAwareSCNView, coordinator: Coordinator) {
+        nsView.pauseRendering()
+        nsView.scene = nil
     }
 }
 

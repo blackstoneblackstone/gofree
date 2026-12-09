@@ -14,6 +14,7 @@ enum LunchNapWindow {
     static func open() {
         NSApp.activate(ignoringOtherApps: true)
         dismissMenuBarWindow()
+        LunchNapManager.shared.refreshTodayCountIfNeeded()
         if let window {
             window.makeKeyAndOrderFront(nil)
             return
